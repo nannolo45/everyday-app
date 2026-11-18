@@ -25,47 +25,56 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 .zoom{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:2vw;cursor:zoom-out}
 .zoom img{max-width:100%;max-height:100%;width:auto;margin:0;border:0;box-shadow:none;cursor:zoom-out}
 </style></head>
-<body><main><div class="top"><a href="./#/settings">← Torna all'app</a><span class="picks"><label class="pick"><span>Mostra la guida per</span><select id="mode" aria-label="Mostra la guida per"><option value="phone">📱 Telefono</option><option value="desk">💻 Computer</option></select></label><label class="pick"><span>Lingua</span><select id="lang" aria-label="Lingua"><option value="guide-it.html" selected>Italiano</option><option value="guide-en.html">English</option></select></label></span></div><h1 id="everyday-guida-per-lutente">Everyday: guida per l'utente</h1><nav class="toc"><a href="#cose-everyday">Cos'è Everyday</a><a href="#prima-configurazione">Prima configurazione</a><a href="#le-tre-schede">Le tre schede</a><a href="#oggi">Oggi</a><a href="#appuntamenti-ed-eventi">Appuntamenti ed eventi</a><a href="#impegni">Impegni</a><a href="#pianificare">Pianificare</a><a href="#spostamenti">Spostamenti</a><a href="#pasti-lista-della-spesa-e-spese">Pasti, lista della spesa e spese</a><a href="#google-calendar">Google Calendar</a><a href="#una-settimana-tipo">Una settimana tipo</a><a href="#su-un-computer">Su un computer</a><a href="#consigli-e-problemi-comuni">Consigli e problemi comuni</a></nav>
+<body><main><div class="top"><a href="./#/settings">← Torna all'app</a><span class="picks"><label class="pick"><span>Mostra la guida per</span><select id="mode" aria-label="Mostra la guida per"><option value="phone">📱 Telefono</option><option value="desk">💻 Computer</option></select></label><label class="pick"><span>Lingua</span><select id="lang" aria-label="Lingua"><option value="guide-it.html" selected>Italiano</option><option value="guide-en.html">English</option></select></label></span></div><h1 id="everyday-guida-per-l-utente">Everyday: guida per l'utente</h1><nav class="toc"><a href="#cose-everyday">Cos'è Everyday</a><a href="#prima-configurazione">Prima configurazione</a><a href="#le-quattro-schede">Le quattro schede</a><a href="#oggi">Oggi</a><a href="#aggiungere-le-cose">Aggiungere le cose</a><a href="#appuntamenti">Appuntamenti</a><a href="#impegni">Impegni</a><a href="#pianificare">Pianificare</a><a href="#resoconto">Resoconto</a><a href="#spostamenti">Spostamenti</a><a href="#spesa-e-pasti">Spesa e pasti</a><a href="#google-calendar">Google Calendar</a><a href="#una-settimana-tipo">Una settimana tipo</a><a href="#su-un-computer">Su un computer</a><a href="#consigli-e-problemi-comuni">Consigli e problemi comuni</a></nav>
 <p>Tutto quello che serve per configurare Everyday e pianificare le giornate.</p>
 <div class="desk-only">
-<p><strong>Stai leggendo la guida per il computer.</strong> Le immagini mostrano l'app su uno schermo largo: la barra a sinistra con le schede e le viste, la scheda in mezzo e il pannello a destra (vedi <a href="#su-un-computer">Su un computer</a>). Dove la guida dice <em>tocca</em>, sul computer è un clic; una riga di Impegni o un evento si aprono nel pannello invece che in un foglio. Nel menu in cima, <em>Mostra la guida per</em> → <strong>📱 Telefono</strong> passa a quella per il telefono (la scelta resta). Clicca un'immagine per ingrandirla.</p>
+<p><strong>Stai leggendo la guida per il computer.</strong> Le immagini mostrano l'app su uno schermo largo: la barra a sinistra con le schede, la scheda in mezzo e il pannello a destra (vedi <a href="#su-un-computer">Su un computer</a>). Dove la guida dice <em>tocca</em>, sul computer è un clic; una riga di Impegni o un blocco del Planner si aprono in una scheda sopra la pagina o nel pannello. Nel menu in cima, <em>Mostra la guida per</em> → <strong>📱 Telefono</strong> passa a quella per il telefono (la scelta resta). Clicca un'immagine per ingrandirla.</p>
 </div>
 <div class="phone-only">
-<p><em>Questa è la guida per il telefono. Nel menu in cima, </em>Mostra la guida per<em> → </em><em>💻 Computer</em><em> passa a quella per il computer.</em></p>
+<p><em>Questa è la guida per il telefono. Nel menu in cima,</em> Mostra la guida per <em>→</em> <em>💻 Computer</em> <em>passa a quella per il computer. Tocca un'immagine per ingrandirla.</em></p>
 </div>
 <h2 id="cose-everyday">Cos'è Everyday</h2>
-<p>Everyday è un pianificatore delle giornate. Dentro ci sono due tipi di cose: gli <strong>eventi</strong>, che una data ce l'hanno già (un concerto, una visita, un corso), e le <strong>attività</strong>, che una data devono ancora averla — le scrivi e l'app ti aiuta a decidere <em>quando</em> farle. Ogni attività richiede un certo tempo e, una volta messa in un giorno, diventa un blocco sulla linea di quel giorno, accanto agli eventi e agli appuntamenti del calendario. Le attività si possono anche legare a un evento («comprare i biglietti, due settimane prima»), così l'evento si porta dietro la sua lista di cose da fare. L'app può suggerire un piano per un giorno, una settimana o un mese, tenere allineato Google Calendar, aggiungere il tempo per arrivare in un luogo, e pianificare pasti e spese insieme all'app di ricette Ricette.</p>
+<p>Everyday è un pianificatore delle giornate. Dentro ci sono due tipi di cose: gli <strong>appuntamenti</strong>, che un giorno e un'ora ce l'hanno già (il dentista, una cena, un concerto), e le <strong>attività</strong>, che un posto nella giornata devono ancora trovarlo: le scrivi, dici quanto durano, e l'app ti aiuta a decidere quando farle. Quello che torna (la palestra, le pulizie, la spesa) è una <strong>routine</strong>. Ogni cosa messa in un giorno diventa un <strong>blocco</strong> nel Planner, accanto agli appuntamenti e agli eventi di Google Calendar.</p>
+<p>L'app può proporre un piano per un giorno o una settimana seguendo uno schema (per esempio <em>una cosa grande, una media, tre piccole</em>), tenere allineato Google Calendar, aggiungere il tempo per arrivare in un luogo, e lavorare insieme a Ricette (pasti e spesa) e Palestra (allenamenti).</p>
 <p>Funziona nel browser, su telefono o computer, e si installa come un'app normale. I dati restano tuoi: stanno sui tuoi dispositivi e in uno spazio privato su GitHub che vedi solo tu. Non c'è un account da noi, nessuna IA e niente da pagare.</p>
-<p>Cosa non è: non è un calendario (gli appuntamenti arrivano da Google Calendar), non è un'app di note e non è uno strumento per un gruppo. Una persona, un insieme di dati.</p>
 <h2 id="prima-configurazione">Prima configurazione</h2>
-<p>Servono circa un quarto d'ora e un account GitHub (gratuito). Tutto avviene in <strong>Impostazioni</strong>: tocca l'ingranaggio in alto a destra. Le Impostazioni sono un breve elenco, e ogni voce apre una pagina sua: <em>La mia giornata</em>, <em>Planner</em>, <em>Spostamenti</em>, <em>Categorie</em>, <em>Negozi</em>, <em>Avanzate</em> (a sua volta un elenco: i collegamenti, l'elenco attività, le regole e i tuoi dati, ognuno con la sua pagina), <em>Lingua e aspetto</em> (la lingua, e il tema: <em>Automatico</em> segue il telefono o il computer, oppure sempre <em>Chiaro</em> o <em>Scuro</em>) e la <em>Guida</em>. La scheda in alto dice se i dati sono sincronizzati, con <em>Sincronizza ora</em> (o <em>Collega</em>, finché non l'hai fatto).</p>
-<p><img class="ph" loading="lazy" alt="Impostazioni: la scheda della sincronizzazione e l'elenco delle pagine" src="guide/it/05-settings.webp" /><img class="dk" loading="lazy" alt="Impostazioni: la scheda della sincronizzazione e l'elenco delle pagine" src="guide/it/desk/05-settings.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Avanzate: anche questa è un elenco, i collegamenti e le opzioni ognuno con la sua pagina" src="guide/it/06b-settings-adv.webp" /><img class="dk" loading="lazy" alt="Avanzate: anche questa è un elenco, i collegamenti e le opzioni ognuno con la sua pagina" src="guide/it/desk/06b-settings-adv.webp" /></p>
+<p>Servono circa un quarto d'ora e un account GitHub (gratuito). Tutto avviene in <strong>Impostazioni</strong>: tocca l'ingranaggio in alto a destra. Le Impostazioni sono un elenco, e ogni voce apre una pagina sua: <em>La mia giornata</em>, <em>Planner</em>, <em>Spostamenti</em>, <em>Categorie</em>, <em>Luoghi salvati</em>, <em>Avanzate</em>, <em>Lingua e aspetto</em> e la <em>Guida</em>. In cima, una scheda dice se i dati sono sincronizzati, con <strong>Sincronizza ora</strong> (o <strong>Collega</strong>, finché non l'hai fatto). In fondo c'è la versione dell'app.</p>
+<p><img class="ph" loading="lazy" alt="Impostazioni: lo stato della sincronizzazione e l&#x27;elenco delle pagine" src="guide/it/05-settings.webp" /><img class="dk" loading="lazy" alt="Impostazioni: lo stato della sincronizzazione e l&#x27;elenco delle pagine" src="guide/it/desk/05-settings.webp" /></p>
+
+<p><strong>Avanzate</strong> è a sua volta un elenco: in <em>Collegamenti</em> la sincronizzazione con GitHub, Ricette, Palestra e Google Calendar; in <em>Opzioni</em> l'elenco attività, le regole e i tuoi dati.</p>
+<p><img class="ph" loading="lazy" alt="Avanzate: i collegamenti e le opzioni, ognuno con la sua pagina" src="guide/it/06b-settings-adv.webp" /><img class="dk" loading="lazy" alt="Avanzate: i collegamenti e le opzioni, ognuno con la sua pagina" src="guide/it/desk/06b-settings-adv.webp" /></p>
+
 <h3 id="1-installare-lapp">1. Installare l'app</h3>
-<p>Apri l'indirizzo dell'app in Chrome sul telefono, o in un browser qualsiasi sul computer. Su Android scegli <em>Installa app</em> (o <em>Aggiungi a schermata Home</em>) dal menu del browser; sul computer clicca la piccola icona di installazione nella barra dell'indirizzo. L'app funziona anche senza connessione; le nuove versioni arrivano da sole e una barra propone di ricaricare. In fondo alle Impostazioni vedi quale versione hai.</p>
+<p>Apri l'indirizzo dell'app in Chrome sul telefono, o in un browser qualsiasi sul computer. Su Android scegli <em>Installa app</em> (o <em>Aggiungi a schermata Home</em>) dal menu del browser; sul computer clicca la piccola icona di installazione nella barra dell'indirizzo. L'app funziona anche senza connessione; le nuove versioni arrivano da sole e una barra propone di aggiornare.</p>
 <h3 id="2-collegare-il-tuo-spazio-su-github">2. Collegare il tuo spazio su GitHub</h3>
 <p>È dove vengono salvati i dati e il modo in cui i tuoi dispositivi restano allineati.</p>
 <ol>
-<li>Su GitHub crea un repository <strong>privato e vuoto</strong> (un "repository" è semplicemente una cartella su GitHub), ad esempio <code>everyday-data</code>. Non copiare quello di qualcun altro.</li>
+<li>Su GitHub crea un <strong>repository privato e vuoto</strong> (un "repository" è semplicemente una cartella su GitHub), ad esempio <code>everyday-data</code>.</li>
 <li>Crea un <strong>token di accesso personale</strong> (GitHub → Settings → Developer settings → Fine-grained tokens) che possa leggere e scrivere i <em>Contents</em> di quel repository. Un token è come una password fatta per le app.</li>
-<li>In Impostazioni → <em>Avanzate</em> → <em>Sincronizzazione con GitHub</em> (o tocca <em>Collega</em> sulla scheda in cima alle Impostazioni) scrivi il tuo utente GitHub, il nome del repository e il token, poi tocca <em>Salva e prova</em>. L'etichetta in alto dice <em>Sincronizzato</em> quando funziona.</li>
+<li>In Impostazioni → Avanzate → <strong>Sincronizzazione con GitHub</strong> (o tocca <em>Collega</em> in cima alle Impostazioni) scrivi il tuo utente GitHub, il nome del repository e il token, poi tocca <strong>Salva e verifica</strong>.</li>
 </ol>
-<p><img class="ph" loading="lazy" alt="Inserire utente, repository e token" src="guide/it/01-sync-form.webp" /><img class="dk" loading="lazy" alt="Inserire utente, repository e token" src="guide/it/desk/01-sync-form.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Collegato: il repository e l'ora dell'ultima sincronizzazione" src="guide/it/02-sync-connected.webp" /><img class="dk" loading="lazy" alt="Collegato: il repository e l'ora dell'ultima sincronizzazione" src="guide/it/desk/02-sync-connected.webp" /></p>
-<p>Il token resta sul dispositivo. Fai il passo 3 su ogni telefono o computer che usi: condividono tutti gli stessi dati, entro un minuto da ogni modifica.</p>
-<h3 id="3-facoltativo-ricette-ricette-e-dispensa">3. Facoltativo: Ricette (ricette e dispensa)</h3>
-<p>Se usi anche l'app Ricette, scrivi il nome del suo repository dei dati in Impostazioni → <em>Avanzate</em> → <em>Ricette</em> (lo stesso token deve poterlo usare). Everyday conosce allora le tue ricette e la dispensa, condivide la lista della spesa con Ricette e può pianificare pasti dalle ricette.</p>
-<h3 id="4-facoltativo-palestra-allenamenti">4. Facoltativo: Palestra (allenamenti)</h3>
-<p>Se usi l'app Palestra, scrivi il nome del suo repository dei dati in Impostazioni → <em>Avanzate</em> → <em>Palestra</em> (di solito <code>palestra-data</code>; lo stesso token deve poterlo usare). Le sue schede compaiono allora come routine, pianificate nei giorni del workout attivo di Palestra (il suo piano della settimana), e ogni allenamento che finisci lì torna col suo tempo vero. Vedi <a href="#gli-allenamenti-da-palestra">Gli allenamenti da Palestra</a>.</p>
-<h3 id="5-facoltativo-google-calendar">5. Facoltativo: Google Calendar</h3>
-<p>Questo collegamento gira su GitHub, non sul telefono, e richiede una configurazione una tantum dalla parte di Google. Impostazioni → <em>Avanzate</em> → <em>Google Calendar</em> elenca i passi; in breve, crei un piccolo progetto Google Cloud, gli permetti di usare il tuo calendario e salvi tre "secret" nel tuo repository. Fatto questo, gli appuntamenti compaiono nell'app e il tuo piano compare in Google Calendar, con i promemoria.</p>
-<p><img class="ph" loading="lazy" alt="La pagina Google Calendar dopo la prima sincronizzazione" src="guide/it/04-settings-gcal.webp" /><img class="dk" loading="lazy" alt="La pagina Google Calendar dopo la prima sincronizzazione" src="guide/it/desk/04-settings-gcal.webp" /></p>
-<h3 id="6-spostamenti">6. Spostamenti</h3>
-<p>In Impostazioni → <em>Spostamenti</em> scrivi l'indirizzo di casa e come ti muovi di solito (a piedi, bici, mezzi pubblici, auto). Basta questo perché l'app aggiunga il tempo di viaggio alle attività con un luogo. La chiave Google Maps è facoltativa; senza, l'app usa servizi di mappe gratuiti.</p>
-<p><img class="ph" loading="lazy" alt="Impostazioni degli spostamenti: casa, mezzo abituale e le tratte del viaggio" src="guide/it/03-settings-travel.webp" /><img class="dk" loading="lazy" alt="Impostazioni degli spostamenti: casa, mezzo abituale e le tratte del viaggio" src="guide/it/desk/03-settings-travel.webp" /></p>
-<h3 id="7-una-seconda-persona">7. Una seconda persona</h3>
-<p>Ogni persona ha bisogno del proprio repository, del proprio token e (se la vuole) della propria configurazione del calendario. Sul suo dispositivo apri lo stesso indirizzo dell'app e scrivi in Impostazioni → Avanzate → Collegamenti il <em>suo</em> repository. Se il dispositivo conteneva prima i dati di qualcun altro, l'app chiede se <strong>partire vuoto</strong> — scegli quello. <em>Svuota questo dispositivo</em>, in fondo alla stessa pagina, fa lo stesso in qualsiasi momento.</p>
-<h2 id="le-tre-schede">Le tre schede</h2>
+<p><img class="ph" loading="lazy" alt="Utente, repository e token" src="guide/it/01-sync-form.webp" /><img class="dk" loading="lazy" alt="Utente, repository e token" src="guide/it/desk/01-sync-form.webp" /></p>
+
+<p>Quando funziona, la pagina mostra il repository e l'ora dell'ultima sincronizzazione, con <em>Sincronizza ora</em>, <em>Modifica</em> e <strong>📦 Archivio</strong> (vedi <a href="#fatte-e-archivio">Fatte e archivio</a>). L'etichetta in alto dice <em>Sincronizzato</em>.</p>
+<p><img class="ph" loading="lazy" alt="Collegato: il repository e l&#x27;ultima sincronizzazione" src="guide/it/02-sync-connected.webp" /><img class="dk" loading="lazy" alt="Collegato: il repository e l&#x27;ultima sincronizzazione" src="guide/it/desk/02-sync-connected.webp" /></p>
+
+<p>Il token resta sul dispositivo. Ripeti questo passo su ogni telefono o computer che usi: condividono tutti gli stessi dati, entro un minuto da ogni modifica.</p>
+<h3 id="3-facoltativo-ricette-e-palestra">3. Facoltativo: Ricette e Palestra</h3>
+<p>Se usi anche <strong>Ricette</strong>, scrivi il nome del suo repository dei dati in Impostazioni → Avanzate → <em>Ricette (ricette e dispensa)</em>. Everyday conosce allora le tue ricette e la dispensa, mostra la lista della spesa di Ricette e può pianificare i pasti. Se usi <strong>Palestra</strong>, fai lo stesso in Avanzate → <em>Palestra</em>: le sue schede diventano routine (vedi <a href="#gli-allenamenti-da-palestra">Gli allenamenti da Palestra</a>). Tutte e due possono stare anche su un altro account GitHub, con un token proprio.</p>
+<h3 id="4-facoltativo-google-calendar">4. Facoltativo: Google Calendar</h3>
+<p>Questo collegamento gira su GitHub, non sul telefono, e richiede una configurazione una tantum dalla parte di Google. Impostazioni → Avanzate → <strong>Google Calendar</strong> elenca i passi sotto <em>Come si configura</em>: in breve, crei un piccolo progetto Google Cloud, gli permetti di usare il tuo calendario e salvi tre "secret" nel tuo repository. Fatto questo, gli appuntamenti compaiono nell'app e il tuo piano compare in Google Calendar, con i promemoria.</p>
+<p><img class="ph" loading="lazy" alt="La pagina Google Calendar con i passi per configurarlo" src="guide/it/04-settings-gcal.webp" /><img class="dk" loading="lazy" alt="La pagina Google Calendar con i passi per configurarlo" src="guide/it/desk/04-settings-gcal.webp" /></p>
+
+<h3 id="5-spostamenti-e-luoghi">5. Spostamenti e luoghi</h3>
+<p>In Impostazioni → <strong>Spostamenti</strong> scrivi l'indirizzo di casa e come ti muovi di solito (a piedi, bici, mezzi pubblici, auto). Basta questo perché l'app aggiunga il tempo di viaggio alle cose che hanno un luogo. La chiave Google Maps è facoltativa; senza, l'app usa servizi di mappe gratuiti.</p>
+<p><img class="ph" loading="lazy" alt="Spostamenti: casa, mezzo abituale e le tratte del viaggio" src="guide/it/03-settings-travel.webp" /><img class="dk" loading="lazy" alt="Spostamenti: casa, mezzo abituale e le tratte del viaggio" src="guide/it/desk/03-settings-travel.webp" /></p>
+
+<p>In <strong>Luoghi salvati</strong> tieni i posti dove vai spesso: casa, i negozi, la palestra, il comune. Un luogo può avere gli <strong>orari di apertura</strong>: il planner ti ci manda solo quando è aperto. 🛒 segna i negozi: la lista della spesa usa quelli. <em>+ Nuovo luogo</em> ne aggiunge uno; quando scrivi un luogo nel + l'app propone i luoghi salvati per primi.</p>
+<p><img class="ph" loading="lazy" alt="Luoghi salvati: casa in cima, poi Tutti, Negozi e Con orari" src="guide/it/59-places.webp" /><img class="dk" loading="lazy" alt="Luoghi salvati: casa in cima, poi Tutti, Negozi e Con orari" src="guide/it/desk/59-places.webp" /></p>
+
+<h3 id="6-una-seconda-persona">6. Una seconda persona</h3>
+<p>Ogni persona ha bisogno del proprio repository, del proprio token e (se la vuole) della propria configurazione del calendario. Sul suo dispositivo apri lo stesso indirizzo dell'app e collega il suo repository. Se il dispositivo conteneva prima i dati di qualcun altro, l'app chiede se partire vuoto: scegli quello. <em>Svuota questo dispositivo</em>, in Avanzate → <em>I tuoi dati</em>, fa lo stesso in qualsiasi momento.</p>
+<h2 id="le-quattro-schede">Le quattro schede</h2>
 <table>
 <thead>
 <tr>
@@ -76,156 +85,115 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 <tbody>
 <tr>
 <td><strong>Oggi</strong></td>
-<td>La casa. La prossima mossa con le ore di <em>partenza</em> e <em>inizio</em>, la lista di oggi, le cose urgenti, la settimana a colpo d'occhio. Toccando il nome dell'app torni qui.</td>
+<td>La giornata in corso: la prossima mossa, il resto di oggi, quello rimasto indietro, gli spazi liberi, domani. Toccando il nome dell'app torni qui.</td>
 </tr>
 <tr>
 <td><strong>Impegni</strong></td>
-<td>Tutto quello che tieni, in <strong>viste</strong>: <em>Overview</em> (tutto, le ultime aggiunte in cima) e le viste che scegli come schede, per esempio <em>Settimana</em>, <em>Spesa</em>, <em>Allenamento</em>, <em>Casa</em>. Ogni vista ha la stessa barra: ricerca, <em>Filtri</em> e <em>Ordina e raggruppa</em>.</td>
+<td>Tutto quello che tieni, guardato attraverso delle <em>viste</em>: Da fare, Fatte, Routine, Spesa, Salvate e quelle che crei tu.</td>
 </tr>
 <tr>
 <td><strong>Planner</strong></td>
-<td>Il tuo piano come Giorno, Settimana o Mese. Giorno e Settimana sono un'agenda con il tempo libero in mezzo; una sola scheda in cima dice cosa resta da pianificare, e <strong>Pianifica</strong> offre due strade: <em>Suggerimento intelligente</em> o <em>Scelgo io</em>. Gli appuntamenti tuoi e gli eventi di Google sono qui, nell'agenda. Sull'icona, i numeri dicono i conflitti (rosso), le cose rimaste indietro (giallo) e quelle da pianificare (verde).</td>
+<td>Il piano come Giorno, Settimana o Mese, in quattro aspetti (Agenda, A ore, Scaletta, Mappa), e <strong>Pianifica</strong> per riempirlo.</td>
+</tr>
+<tr>
+<td><strong>Resoconto</strong></td>
+<td>Com'è andata: le ore pianificate e fatte, l'equilibrio tra i giorni, dove va il tempo, cosa resta da segnare.</td>
 </tr>
 </tbody>
 </table>
+<p>In cima a Impegni, Planner e Resoconto c'è un <strong>pulsante con il nome di quello che stai guardando</strong> (la vista, o il periodo): toccalo e si apre un elenco da cui scegliere. Accanto, a destra, un secondo pulsante sceglie <strong>come</strong> guardarlo (in Impegni <em>Lista</em>, nel Planner <em>Agenda</em>, nel Resoconto <em>Riepilogo</em>). È lo stesso in tutte e tre le schede.</p>
+<p>Il <strong>+</strong> rotondo in basso a destra aggiunge qualcosa da Oggi e da Impegni (vedi <a href="#aggiungere-le-cose">Aggiungere le cose</a>); nel Planner al suo posto c'è <strong>✦ Pianifica</strong>. L'ingranaggio in alto a destra apre le Impostazioni, e l'etichetta accanto dice se i dati sono allineati: <em>Sincronizzato</em>, <em>Da sincronizzare</em>, <em>Offline</em>, oppure <em>Solo su questo dispositivo</em> finché non hai collegato nulla.</p>
+<p>I numeri sulle icone in basso: su Impegni quante cose sono incomplete (a cui manca, per esempio, la categoria o la durata); sul Planner, in verde quello che resta da pianificare, in giallo le cose rimaste indietro oggi, in rosso i conflitti. In Impostazioni → Planner scegli quali mostrare.</p>
 <div class="desk-only">
-<p>Su un computer le tre schede sono nella <strong>barra a sinistra</strong>, con sotto Impegni le sue viste e i giorni di questa settimana, e il <strong>pannello a destra</strong> mostra quello che hai aperto. Il <strong>+</strong> sta in basso a destra della scheda.</p>
+<p>Su un computer le quattro schede sono nella <strong>barra a sinistra</strong>, con sotto i giorni di questa settimana e quanto sono pieni (tocca un giorno per aprirlo nel Planner). A destra c'è un <strong>pannello</strong>; « e » li chiudono e li riaprono.</p>
 </div>
-<p>Il <strong>+</strong> rotondo in basso a destra aggiunge qualcosa da ogni scheda; vedi <a href="#aggiungere-le-cose">Aggiungere le cose</a>. L'ordine delle schede è quello in cui si pianifica: guardi cosa c'è oggi, aggiungi le cose in Impegni, poi lasci che il Planner sistemi tutto. L'ingranaggio in alto a destra apre le <strong>Impostazioni</strong>. L'etichetta accanto all'ingranaggio dice se i dati sono allineati: <em>Sincronizzato</em>, <em>In corso</em>, <em>Offline</em>, oppure <em>Solo su questo dispositivo</em> finché non hai collegato nulla.</p>
 <h2 id="oggi">Oggi</h2>
-<p><img class="ph" loading="lazy" alt="Oggi: in cima la scheda Da pianificare questa settimana, poi la prossima mossa" src="guide/it/00-today.webp" /><img class="dk" loading="lazy" alt="Oggi: in cima la scheda Da pianificare questa settimana, poi la prossima mossa" src="guide/it/desk/00-today.webp" /></p>
-<p>La scheda <strong>Prossima mossa</strong> risponde a una domanda sola: quando devo muovermi? Per un'attività con un luogo mostra due ore — <em>parti 11:00 → inizio 11:20</em> — e conta i minuti alla partenza. <em>Partito</em> spunta lo spostamento, <em>Fatto</em> chiude l'attività, lo spillo apre l'indirizzo in Maps, <em>Sposta</em> apre il blocco. Sotto, la lista di oggi mostra in ordine blocchi e appuntamenti (un'ora arancione vuol dire «parti a quest'ora»), e una riga dice quanto tempo libero hai fino alla prossima cosa — toccala per vedere cosa ci sta.</p>
-<p><strong>Urgenti</strong> elenca ciò che ha bisogno di te: attività in ritardo, attività in scadenza nei prossimi giorni che non hanno ancora un giorno, attività a cui manca un dettaglio. <em>Oggi</em> ne mette una nel prossimo spazio libero; <em>Sistema</em> la apre sul dettaglio mancante. La striscia della settimana in fondo mostra quanto è pieno ogni giorno; tocca un giorno per aprirlo nel Planner.</p>
-<p><strong>Da pianificare questa settimana.</strong> Per un'attività che si ripete e di cui scegli l'ora ogni settimana (vedi <a href="#attivita-ricorrenti">Attività ricorrenti</a>), una scheda in cima a Oggi propone gli spazi liberi per ogni giorno in cui tocca: <em>Corsa · Domani</em> con <em>17:30</em>, <em>19:15</em>, <em>09:00</em> o <em>Altro…</em>. Tocca un'ora per metterla lì, <em>Salta</em> per lasciare fuori quel giorno, o <em>Fissa quelle evidenziate</em> per prendere la prima proposta di tutte. La scheda per la settimana che viene compare la domenica alle 18:00; puoi spostarla a un altro giorno o a un'altra ora in Impostazioni → <em>La mia giornata</em> → <em>Scheda «Da pianificare questa settimana»</em>. Le ricorrenze di oggi si vedono sempre. Nella scheda della settimana, <em>Rivedi la settimana</em> apre Routine sulla settimana che viene, così vedi tutto insieme: cosa è al suo posto, cosa resta da pianificare, cosa saltare o mettere in pausa.</p>
-<p>Ogni mattina, la prima volta che apri Oggi, quello che è rimasto da fare nei giorni passati torna nel piano della settimana; una riga dice quante cose si sono spostate, con <em>Annulla</em>.</p>
-<p><strong>Un'attività che richiede più giorni.</strong> Se una giornata finisce con solo alcuni passaggi spuntati — diciamo 3 su 8 — quel giorno non viene spostato: resta nel piano come <strong>traccia</strong>, a righe, con <em>◐ 3/8</em> e i passaggi che hai fatto. Solo i 5 passaggi rimasti vengono pianificati di nuovo, in un nuovo blocco con scritto <em>giorno 2</em> (poi <em>giorno 3</em>, e così via). Così, guardando indietro, vedi ogni giorno in cui l'attività era in programma e cosa hai fatto in ciascuno. Un giorno in cui non ci sei arrivato si sposta e basta, come prima. Aprendo l'attività leggi <em>◐ 3 passaggi su 8 fatti · in programma dal lun 26 ott · 3 giorni</em>, con i passaggi fatti segnati ✓.</p>
-<p><img class="ph" loading="lazy" alt="Un giorno che resta come traccia: ◐ 2/4, giorno 1, i passaggi spostati segnati →" src="guide/it/20-trace.webp" /><img class="dk" loading="lazy" alt="Un giorno che resta come traccia: ◐ 2/4, giorno 1, i passaggi spostati segnati →" src="guide/it/desk/20-trace.webp" /></p>
-<p><img class="ph" loading="lazy" alt="L'attività aperta: quanti passaggi sono fatti e da quando" src="guide/it/21-progress.webp" /><img class="dk" loading="lazy" alt="L'attività aperta: quanti passaggi sono fatti e da quando" src="guide/it/desk/21-progress.webp" /></p>
-<h3 id="fare-unattivita-il-timer">Fare un'attività: il timer</h3>
-<p><em>▶ Inizia ora</em> c'è in ogni attività e in ogni blocco di oggi. Il blocco si sposta ad adesso (o ne parte uno nuovo da adesso), e una barra in cima all'app mostra l'attività e il tempo che scorre: <em>Innaffiare le piante · dalle 08:30 · previste 10m · 0:07</em>. <em>Pausa</em> ferma l'orologio mentre vieni interrotto; <em>Fine</em> lo chiude. Il blocco tiene allora il tempo reale, e l'attività si ricorda quanto ci metti di solito (<em>Tempo reale · di solito 25m</em> nell'attività), che il planner usa la volta dopo. Va un timer alla volta; avviarne un altro chiude il primo.</p>
-<p>Se inizi tardi e l'attività ora va a sbattere contro quello che viene dopo, Oggi te lo dice e propone <em>Sposta le successive</em> nei prossimi spazi buoni del planner (con <em>Annulla</em>). Se finisci prima, propone di anticipare l'attività successiva della giornata nel tempo che hai liberato.</p>
-<p><img class="ph" loading="lazy" alt="La barra del timer in Oggi" src="guide/it/29-timer.webp" /><img class="dk" loading="lazy" alt="La barra del timer in Oggi" src="guide/it/desk/29-timer.webp" /></p>
-<h2 id="appuntamenti-ed-eventi">Appuntamenti ed eventi</h2>
-<p>Un appuntamento è qualcosa con un giorno e un'ora che non scegli tu: il dentista giovedì alle 9, il concerto del 20 maggio, il matrimonio di Luca a giugno. Non c'è più una scheda a parte: un appuntamento è nel <strong>Planner</strong>, nell'agenda del suo giorno, insieme agli eventi di Google Calendar (quelli di tutto il giorno in cima). Il planner non lo sposta mai e ci costruisce intorno.</p>
-<h3 id="aggiungere-un-appuntamento">Aggiungere un appuntamento</h3>
-<p>Col <strong>+</strong>, come tutto il resto: scrivi il nome e accendi <strong>📅 È un appuntamento</strong>. Il <em>Quando</em> si apre già su <em>Scelgo io · Una volta</em>: scegli il giorno e l'Inizio (la Fine segue la durata). Senza ora è di <strong>tutto il giorno</strong>. Tenendo premuto il + c'è anche <em>Appuntamento</em>, che apre lo stesso foglio con l'interruttore già acceso.</p>
-<p>Tocca un appuntamento nel Planner per aprirlo. È lo stesso editor delle attività, con le stesse parti nello stesso ordine; cambia solo la prima:</p>
-<p><img class="ph" loading="lazy" alt="Un appuntamento aperto: prima data e ora" src="guide/it/16-event-editor.webp" /><img class="dk" loading="lazy" alt="Un appuntamento aperto: prima data e ora" src="guide/it/desk/16-event-editor.webp" /></p>
-<table>
-<thead>
-<tr>
-<th>Parte</th>
-<th>Cosa imposti</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Quando</td>
-<td>La data (obbligatoria) e l'ora (vuota = tutto il giorno); la ripetizione per un corso settimanale; il promemoria.</td>
-</tr>
-<tr>
-<td>Da fare prima e dopo</td>
-<td>Le attività legate, con il loro anticipo e se ognuna è pianificata — vedi sotto.</td>
-</tr>
-<tr>
-<td>Durata e categoria</td>
-<td>Quanto dura (un'ora finché non dici altro), un margine dopo, la categoria.</td>
-</tr>
-<tr>
-<td>Luogo, Passaggi, Checklist, Note</td>
-<td>Esattamente come per un'attività: un luogo aggiunge <em>Arrivare</em> col tempo di viaggio reale, così Oggi mostra <em>parti 20:15 → inizio 21:00</em>.</td>
-</tr>
-</tbody>
-</table>
-<h3 id="attivita-legate-a-un-evento">Attività legate a un evento</h3>
-<p>È questo che rende utili gli eventi. Nell'evento, <em>+ Da fare prima / dopo</em> aggiunge un'attività con un anticipo: <em>Comprare i biglietti · 2 settimane prima</em>, <em>Prenotare il treno · 1 settimana prima</em>, <em>Ringraziare Anna · 1 giorno dopo</em>. Ognuna è un'attività normale: compare in Impegni (segnata 📅 col nome dell'evento), prende la scadenza dall'evento, finisce in <em>Urgenti</em> se scivola, e il Planner la sistema come tutte le altre. Sposti l'evento e tutte le sue attività si spostano con lui.</p>
-<p><img class="ph" loading="lazy" alt="La lista dell'evento, con anticipo e stato di ogni attività" src="guide/it/17-event-tasks.webp" /><img class="dk" loading="lazy" alt="La lista dell'evento, con anticipo e stato di ogni attività" src="guide/it/desk/17-event-tasks.webp" /></p>
-<p>Dentro l'evento vedi a colpo d'occhio a che punto sei — <em>3 da fare · 2 da pianificare</em>, poi ✓ <em>tutto fatto</em> — e <em>Pianifica queste</em> sistema quelle aperte nei giorni prima dell'evento. Lo stesso riassunto compare nella prossima mossa di Oggi. Apri un'attività legata e la sua parte <em>Quando</em> dice <em>Per l'evento «Concerto» · 2 settimane prima</em>; lì cambi l'anticipo o la slegi.</p>
-<p>Anche gli eventi importati da Google Calendar possono avere attività legate: toccalo nel Planner e aggiungile allo stesso modo. L'evento resta di Google (lo cambi lì), ma la sua preparazione vive qui.</p>
-<h3 id="gli-eventi-nel-piano">Gli eventi nel piano</h3>
-<p>Nell'agenda del Giorno un evento è una riga con 📅 e un colore più deciso (nella vista <em>A ore</em>, un blocco che puoi trascinare a mano; lì toccando un punto vuoto della linea crei un evento a quell'ora); il planner, il riordino del mattino e <em>Pianifica</em> lasciano stare gli eventi e ci lavorano attorno. Gli eventi vanno in Google Calendar come tutto il resto, quelli di tutto il giorno come voci di tutto il giorno. Un evento con un'ora è sempre un solo blocco: se lo modifichi dopo, cambia quel blocco; se elimini l'evento, sparisce dal piano, anche dai giorni passati.</p>
+<p><img class="ph" loading="lazy" alt="Oggi: la prossima mossa, poi il resto della giornata" src="guide/it/00-today.webp" /><img class="dk" loading="lazy" alt="Oggi: la prossima mossa, poi il resto della giornata" src="guide/it/desk/00-today.webp" /></p>
+
+<p>In cima, la <strong>prossima mossa</strong>: quello che viene adesso o subito dopo, con l'ora e quanto manca (<em>tra 20m</em>). Per una cosa con un luogo dice anche quando partire: <em>parti 08:33</em>. <strong>▶ Inizia</strong> fa partire il timer (vedi sotto), <strong>Sposta</strong> la mette altrove. Sotto, <em>Poi</em> dice cosa viene dopo.</p>
+<p><em>Il resto di oggi</em> è una striscia di schede, una per blocco, in ordine di orario: quelle fatte sono barrate, quella in corso evidenziata; <strong>◉ Adesso</strong> riporta la striscia all'ora attuale. Tocca una scheda per aprire il blocco. Le cose fatte si raccolgono in una riga (<em>✓ 2 fatte · 08:30–10:00</em>).</p>
+<p>Più giù, quello che può servire durante il giorno:</p>
+<ul>
+<li><strong>Rimaste indietro</strong>: un blocco di oggi la cui ora è passata senza un esito. ✓ lo segna fatto, ✕ non riuscito, <em>→ più tardi</em> lo mette nel primo spazio libero da adesso.</li>
+<li><strong>Spazi liberi</strong>: quanto tempo libero hai e dove comincia il prossimo; toccalo per vedere cosa ci sta e metterlo lì con un tocco.</li>
+<li><strong>Routine da fissare</strong>: le routine di cui scegli l'ora ogni settimana (<em>2 routine possono stare questa settimana</em>); tocca per scegliere le ore, ✕ per non pensarci adesso.</li>
+<li><strong>Domani</strong>: la prima cosa fissa di domani, con l'ora di partenza.</li>
+</ul>
+<p><strong>✎ Sezioni</strong>, in fondo, sceglie quali di queste parti vedere e in che ordine (ci sono anche <em>Da preparare</em>, <em>Scadenze</em> e <em>Spesa di oggi</em>).</p>
+<p>Ogni mattina, la prima volta che apri Oggi, quello che è rimasto da fare nei giorni passati torna nel piano; una riga dice quante cose si sono spostate, con <em>Annulla</em>.</p>
+<h3 id="il-timer-e-il-focus">Il timer e il focus</h3>
+<p>▶ <strong>Inizia</strong> (nella prossima mossa, o in un blocco aperto) fa partire il <strong>focus</strong>: l'app divide il tempo in blocchi, come il pomodoro, secondo quanto dura la cosa. <em>Inizia · 2×25′</em> vuol dire due blocchi da 25 minuti con 5 minuti di pausa in mezzo; nel blocco aperto, <em>Focus suggerito</em> dice lo stesso (<em>3 × 50′ con 15′ di pausa</em>) e <em>inizia senza timer</em> segna solo l'inizio. Il focus riempie lo schermo: il tempo che resta, <em>blocco 1 di 2 · poi 5′ di pausa</em>, la striscia dei blocchi, e <strong>Pausa</strong>, ⏭ (salta al prossimo) e <strong>✓ Fatto</strong>. Alla fine di ogni blocco e di ogni pausa un suono e una vibrazione; ✕ lo riduce a una barra in cima all'app.</p>
+<p><img class="ph" loading="lazy" alt="Il focus: blocco 1 di 2, poi 5 minuti di pausa" src="guide/it/29-timer.webp" /><img class="dk" loading="lazy" alt="Il focus: blocco 1 di 2, poi 5 minuti di pausa" src="guide/it/desk/29-timer.webp" /></p>
+
+<p>Il blocco tiene allora il tempo reale, e l'attività si ricorda quanto ci metti di solito: il planner lo usa la volta dopo. Va un timer alla volta. Se inizi tardi e vai a sbattere contro quello che viene dopo, Oggi propone di spostare le successive; se finisci prima, di anticipare la prossima.</p>
+<h2 id="aggiungere-le-cose">Aggiungere le cose</h2>
+<p>Tocca il <strong>+</strong>. Si apre un solo foglio, per tutto. In cima il nome, con <strong>☆</strong> accanto per tenerla tra le <a href="#salvate-e-routine">Salvate</a> e rifarla quando vuoi. Sotto, l'interruttore <strong>📅 È un appuntamento</strong>: un orario che non scegli tu e che il planner non sposta (il dentista, una cena).</p>
+<p><img class="ph" loading="lazy" alt="Il foglio del +: il nome, È un appuntamento, Che giorno, la durata, Categoria, Luogo e Altro" src="guide/it/22-plus-sheet.webp" /><img class="dk" loading="lazy" alt="Il foglio del +: il nome, È un appuntamento, Che giorno, la durata, Categoria, Luogo e Altro" src="guide/it/desk/22-plus-sheet.webp" /></p>
+
+<p><strong>Che giorno.</strong> All'inizio dice <em>Nessun giorno</em>: la cosa resta in Da fare finché non la pianifichi. Accendi <em>Mettilo nel primo posto libero</em> e va da sola nel primo spazio libero. Oppure tocca <strong>Scegli</strong> e decidi:</p>
+<ul>
+<li><strong>📅 Una data</strong>: uno o più giorni precisi, da un calendario. Poi <strong>A che ora</strong>: <em>🕘 A un'ora</em> (Inizio → Fine: scrivine uno e, con la durata, l'altro segue) o <em>✦ Dove c'è posto</em> (il planner sceglie l'ora quel giorno).</li>
+<li><strong>↻ Routine</strong>: ogni giorno, settimana, mese o anno. Scrivi quante volte (<em>1 a settimana</em>, <em>3 al giorno</em>) e tocca i giorni (<em>L M M G V S D</em>); poi <em>Sempre</em>, <em>4 settimane</em> o <em>10 volte</em>, e a che ora. Una cosa che si ripete è una routine da sé.</li>
+</ul>
+<p><em>＋ Aggiungi un'altra data o routine</em> aggiunge altri giorni; per una routine, <em>Aggiungi un giorno in più o un salto</em> mette una volta in più o ne salta una. <em>Nessuno</em> toglie i giorni.</p>
+<p><img class="ph" loading="lazy" alt="Una data: il giorno, e Inizio → Fine a un&#x27;ora" src="guide/it/54-plus-when.webp" /><img class="dk" loading="lazy" alt="Una data: il giorno, e Inizio → Fine a un&#x27;ora" src="guide/it/desk/54-plus-when.webp" /></p>
+
+<p><img class="ph" loading="lazy" alt="Routine: 1 a settimana, il mercoledì, Dove c&#x27;è posto" src="guide/it/55-plus-times.webp" /><img class="dk" loading="lazy" alt="Routine: 1 a settimana, il mercoledì, Dove c&#x27;è posto" src="guide/it/desk/55-plus-times.webp" /></p>
+
+<p><strong>La durata</strong> si scrive come viene: <em>30</em>, <em>45 min</em>, <em>2h30</em>, <em>3 giorni</em>. <strong>Non so</strong> va bene: quando la segni fatta, l'app chiede quanto ci hai messo e la prossima volta lo sa. Una cosa di più giorni viene divisa in parti.</p>
+<p>Sotto, tre righe che si aprono nello stesso foglio: <strong>Categoria</strong> (facoltativa: tocca un colore), <strong>Luogo</strong> (un luogo salvato, un indirizzo o un link; vedi <a href="#spostamenti">Spostamenti</a>) e <strong>Altro</strong>: importanza, scadenza, <em>Altre cose possono starci dentro</em> (un blocco lungo che lascia spazio ad altro), passaggi, <em>Richiede prima</em> (cose che devono essere fatte prima), regole, checklist e note.</p>
+<p><img class="ph" loading="lazy" alt="Altro: importanza, scadenza, passaggi, regole, checklist, note" src="guide/it/56-plus-more.webp" /><img class="dk" loading="lazy" alt="Altro: importanza, scadenza, passaggi, regole, checklist, note" src="guide/it/desk/56-plus-more.webp" /></p>
+
+<p>Il bottone in fondo dice cosa farà: <em>Aggiungi · in Da pianificare</em>, <em>Metti nel piano · Ven · dove c'è posto</em>, e così via. Invio nel nome fa lo stesso. Le scorciatoie scritte nel nome valgono ancora: <em>Dentista 1h</em>, <em>#lavoro</em>, <em>entro ven</em>, <em>ogni gio 20:30</em>, <em>3 volte a settimana</em>. Per qualche secondo una barra dice dove è andata la cosa, con <em>Annulla</em>.</p>
+<p><strong>Tieni premuto il +</strong> (clic destro dal computer) per il menu completo: <em>Attività</em>, <em>Appuntamento</em> (lo stesso foglio con l'interruttore già acceso), <em>Da una routine</em> (scegli una routine e pianificala una volta), <em>Pasto</em> (con Ricette) e <em>Importa un elenco</em>, che prende una lista intera che incolli, una cosa per riga.</p>
+<p><img class="ph" loading="lazy" alt="Tenendo premuto il +: il menu completo" src="guide/it/23-plus-menu.webp" /><img class="dk" loading="lazy" alt="Tenendo premuto il +: il menu completo" src="guide/it/desk/23-plus-menu.webp" /></p>
+
+<p>Nella vista Spesa il + aggiunge alla lista; in Allenamento (con Palestra) e Pasti (con Ricette) ha in cima anche quello che si fa lì.</p>
+<h2 id="appuntamenti">Appuntamenti</h2>
+<p>Un appuntamento è qualcosa con un giorno e un'ora che non scegli tu. Si aggiunge col +, accendendo 📅 <em>È un appuntamento</em>: <em>Che giorno</em> chiede allora una data (un appuntamento ne ha sempre una), e senza ora è di tutto il giorno. Sta nel Planner, nell'agenda del suo giorno, insieme agli eventi di Google Calendar; il planner non lo sposta mai e ci costruisce intorno.</p>
+<p>Tocca un appuntamento per aprirlo: la scheda dice categoria, giorno e ora, con <em>✓ Fatto</em>, <em>🕒 Sposta</em> e <em>✎ Modifica</em>. Modifica apre il giorno e l'ora, <em>Altre cose qui dentro</em> (se mentre ci sei il planner può metterci altro) e <em>Modifica l'appuntamento</em> per tutti i suoi dettagli.</p>
+<p><img class="ph" loading="lazy" alt="Un appuntamento aperto: Fatto, Sposta, Modifica" src="guide/it/16-event-editor.webp" /><img class="dk" loading="lazy" alt="Un appuntamento aperto: Fatto, Sposta, Modifica" src="guide/it/desk/16-event-editor.webp" /></p>
+
+<p><strong>Le cose da fare prima e dopo.</strong> Nei dettagli dell'appuntamento, <em>Da fare prima e dopo</em> aggiunge attività con un anticipo: <em>Comprare i biglietti · 2 settimane prima</em>, <em>Prenotare il treno · 1 settimana prima</em>. Ognuna è un'attività normale: compare in Impegni, prende la scadenza dall'appuntamento e il planner la sistema come le altre. Sposti l'appuntamento e le sue attività si spostano con lui. Nella Scaletta del Planner un appuntamento con le sue attività è un <em>filo</em>: vedi a colpo d'occhio cosa è fatto e cosa manca (vedi <a href="#gli-aspetti-del-planner">Gli aspetti del Planner</a>).</p>
+<p>Anche gli eventi di Google Calendar possono avere cose da fare prima e dopo: l'evento resta di Google (lo cambi lì), ma la sua preparazione vive qui.</p>
 <h2 id="impegni">Impegni</h2>
 <h3 id="le-viste">Le viste</h3>
-<p><strong>Impegni</strong> tiene tutto quello che devi fare: le cose da fare una volta, quelle che tornano (le routine) e la spesa. Non è diviso in liste fisse: lo guardi attraverso delle <strong>viste</strong>. Una vista è un insieme di filtri con un nome; quelle che spunti si scelgono dal pulsante sotto il titolo, che mostra la vista in uso e cosa mostra: toccalo e si apre l'elenco delle viste con quante cose aperte ha ciascuna, e in fondo «Modifica viste». Allo stesso modo, nel Planner e nel Resoconto il pulsante sceglie il periodo (Giorno, Settimana, Mese). Le viste di partenza sono <em>Overview</em>, <em>Settimana</em> (oggi e questa settimana), <em>Spesa</em>, <em>Allenamento</em> (Salute) e <em>Casa</em>; <em>Da pianificare</em>, <em>Pasti</em>, <em>Lavoro</em> e <em>Personale</em> ci sono ma non sono spuntate.</p>
-<p>Sotto le schede, una riga dice cosa mostra la vista: <em>Mostra: Casa</em>. Poi la barra, uguale in ogni vista: la ricerca, <strong>Filtri</strong> e <strong>▤ Ordina e raggruppa</strong>.</p>
+<p><strong>Impegni</strong> tiene tutto quello che devi fare: le cose da fare una volta, le routine e la spesa. Non è diviso in liste fisse: lo guardi attraverso delle <strong>viste</strong>. Tocca il titolo (<em>Da fare ▾</em>) per sceglierne un'altra; ogni vista dice quante cose ha.</p>
+<p><img class="ph" loading="lazy" alt="Le viste: Da fare, Fatte, Routine, Spesa, Casa, Salvate" src="guide/it/33-views.webp" /><img class="dk" loading="lazy" alt="Le viste: Da fare, Fatte, Routine, Spesa, Casa, Salvate" src="guide/it/desk/33-views.webp" /></p>
+
+<p>Le viste di partenza sono <strong>Da fare</strong> (tutto quello aperto), <strong>✓ Fatte</strong>, <strong>↻ Routine</strong>, <strong>🛒 Spesa</strong>, <strong>Casa</strong> e <strong>★ Salvate</strong>; con Palestra collegata c'è anche <strong>🏋 Allenamento</strong>. In fondo all'elenco, <strong>＋ Nuova vista</strong> ne crea una con i filtri che vuoi (tipo, stato, quando, categoria) e un nome; <strong>✎ Modifica viste</strong> le riordina, le nasconde, le rinomina o le toglie. Togliere una vista non toglie niente di quello che c'era dentro.</p>
+<h3 id="da-fare">Da fare</h3>
+<p><img class="ph" loading="lazy" alt="Da fare: in cima quante cose aspettano un giorno, poi per scadenza" src="guide/it/06-tasks.webp" /><img class="dk" loading="lazy" alt="Da fare: in cima quante cose aspettano un giorno, poi per scadenza" src="guide/it/desk/06-tasks.webp" /></p>
+
+<p>Da fare mostra tutto quello aperto, in gruppi: <em>Oggi e domani</em>, <em>Questa settimana</em>, <em>Più avanti</em>, <em>Senza data</em>. Ogni riga si legge allo stesso modo: il titolo, poi la durata, la taglia (<em>veloce</em>, <em>media</em>, <em>grande</em>), la categoria e quando è nel piano; a destra la scadenza e l'importanza come piccole barre. ↻ segna una routine. La casella a sinistra la spunta fatta. In cima, <em>7 da pianificare</em> con <strong>Planner ›</strong> porta dritto al Planner per sistemarle.</p>
+<p>Tocca una riga per aprirla: la scheda dice categoria, giorno e scadenza, propone un <strong>focus</strong> della durata giusta, e ha <em>✓ Fatto</em> e <em>✎ Modifica</em> (che apre lo stesso foglio del +).</p>
+<p><img class="ph" loading="lazy" alt="Una cosa aperta da Da fare" src="guide/it/31-overview-open.webp" /><img class="dk" loading="lazy" alt="Una cosa aperta da Da fare" src="guide/it/desk/31-overview-open.webp" /></p>
+
+<h3 id="filtri-ordine-e-aspetto">Filtri, ordine e aspetto</h3>
+<p>La barra sotto il titolo è uguale in ogni vista: la <strong>ricerca</strong> (guarda nei titoli, nelle note, nei luoghi, nei passaggi e nelle checklist della vista), <strong>⇅ Filtri</strong> e <strong>☰ Lista ▾</strong>.</p>
+<p><strong>Filtri</strong> apre un foglio con <em>Ordina e raggruppa</em> (Scadenza, Data di aggiunta, Quando, Categoria, Tipo, Durata: toccala di nuovo per invertirla, e <strong>⚡ Veloci</strong> per le cose brevi), e i filtri <em>Tipo</em>, <em>Stato</em>, <em>Quando</em>, <em>Categoria</em> e <em>Durata</em>. <strong>Mostra</strong> li applica; scrivi un nome in fondo e <strong>＋ Salva come vista</strong> per farne una vista nuova. Chiuso, il pulsante dice quanti filtri sono attivi: <em>Filtri · 1</em>.</p>
+<p><img class="ph" loading="lazy" alt="Filtri: ordine, tipo, stato, quando, categoria, durata" src="guide/it/26-task-tools.webp" /><img class="dk" loading="lazy" alt="Filtri: ordine, tipo, stato, quando, categoria, durata" src="guide/it/desk/26-task-tools.webp" /></p>
+
+<p><strong>☰ Lista ▾</strong> sceglie come appare la vista:</p>
 <ul>
-<li><strong>Filtri</strong> apre un foglio con <em>Tipo</em> (una volta, si ripete), <em>Stato</em> (da pianificare, pianificate, fatte), <em>Quando</em> (oggi, questa settimana, più avanti, senza data) e <em>Gruppo</em> (le tue categorie, e <em>Senza gruppo</em>). Chiuso, il pulsante dice solo quanti filtri sono attivi: <em>Filtri · 2</em>. Se hai cambiato i filtri di una vista, <em>Come prima</em> torna a quelli salvati e <em>Tieni per questa vista</em> li salva. Scrivi un nome sotto e tocca <strong>Salva come vista</strong> per farne una vista nuova.</li>
-<li><strong>▤ Ordina e raggruppa</strong> sceglie <em>Data di aggiunta</em>, <em>Quando</em>, <em>Gruppo</em> o <em>Tipo</em>. Tocca di nuovo quella scelta per invertirla: il pulsante dice allora <em>Più recenti</em> o <em>Meno recenti</em>, o la freccia ↑ ↓. Per gruppo, l'ordine è quello di Impostazioni → Categorie (lo cambi trascinandole), con <em>Senza gruppo</em> per primo.</li>
-<li><strong>✎ Viste</strong>, l'ultima casella delle schede, spunta o toglie le viste dalle schede, le sposta con ▲ ▼, e con ⋯ le rinomina o le elimina. Eliminare una vista non elimina niente di quello che c'era dentro. <em>Overview</em> resta sempre la prima.</li>
+<li><strong>Lista</strong>: le cose una sotto l'altra; <em>Righe</em> Comode o Compatte.</li>
+<li><strong>Riquadri</strong>: un riquadro per categoria, per quando o per durata.</li>
+<li><strong>Kanban</strong>: colonne per stato (da pianificare, pianificate, da segnare, fatte).</li>
+<li><strong>Matrice</strong>: importanza × urgenza.</li>
+<li><strong>Abitudini</strong>: un quadretto al giorno per ogni routine (solo nelle viste di routine).</li>
 </ul>
-<p><img class="ph" loading="lazy" alt="Overview: tutto, le ultime aggiunte in cima, e la scheda Da pianificare" src="guide/it/06-tasks.webp" /><img class="dk" loading="lazy" alt="Overview: tutto, le ultime aggiunte in cima, e la scheda Da pianificare" src="guide/it/desk/06-tasks.webp" /></p>
-<h3 id="overview-e-rivedi">Overview e Rivedi</h3>
-<p><strong>Overview</strong> è la lista di tutto, una riga per cosa, le ultime aggiunte in cima. È il posto dove buttare le cose e sistemarle poi. Tocca una riga per sistemarla lì: a quello che manca un gruppo, un <em>quando</em> (per le cose da fare una volta) o una durata compaiono <em>+ Categoria</em>, <em>+ Quando</em> e <em>+ Durata</em>, e <em>Dettagli</em> apre l'attività.</p>
-<p><img class="ph" loading="lazy" alt="Una riga aperta in Overview: + Categoria, + Quando, + Durata" src="guide/it/31-overview-open.webp" /><img class="dk" loading="lazy" alt="Una riga aperta in Overview: + Categoria, + Quando, + Durata" src="guide/it/desk/31-overview-open.webp" /></p>
-<p>Quando ce ne sono, una scheda in cima dice <em>4 da pianificare</em> con <strong>Rivedi</strong>: le prende una alla volta, con le categorie (toccane una di nuovo per toglierla), le durate e il quando (<em>Oggi</em>, <em>Domani</em>, <em>Questa settimana</em>, <em>La prossima</em>, <em>Senza data</em>, <em>Scegli…</em>) a un tocco; quello che hai già scelto è segnato. <em>Avanti</em> passa alla prossima, <em>Elimina attività</em> la toglie, <em>Chiudi</em> smette per ora.</p>
-<p><img class="ph" loading="lazy" alt="Rivedi: una cosa alla volta" src="guide/it/32-triage.webp" /><img class="dk" loading="lazy" alt="Rivedi: una cosa alla volta" src="guide/it/desk/32-triage.webp" /></p>
-<p><img class="ph" loading="lazy" alt="✎ Viste: spunta, sposta, rinomina o elimina" src="guide/it/33-views.webp" /><img class="dk" loading="lazy" alt="✎ Viste: spunta, sposta, rinomina o elimina" src="guide/it/desk/33-views.webp" /></p>
-<h3 id="aggiungere-le-cose">Aggiungere le cose</h3>
-<p>Tocca il <strong>+</strong> rotondo. Si apre un solo foglio, per tutto: in cima il nome (<em>Cosa devi fare?</em>) con ☆ <strong>Salva</strong> accanto, per tenerla tra le salvate e rifarla quando vuoi. Sotto, l'interruttore <strong>📅 È un appuntamento</strong>: un orario tuo che non si sposta (il dentista, una cena). Poi tre pillole, che si aprono sotto senza cambiare foglio:</p>
-<ul>
-<li><strong>⏱ Durata</strong> — un numero e un'unità (minuti, ore, giorni, settimane, mesi). Puoi scrivere anche <code>2h30</code>: diventa <em>2,5 ore</em>. <strong>Non so</strong> va bene: quando segni che l'hai fatta, l'Esito chiede <em>quanto ci hai messo?</em> e la prossima volta l'app lo sa. Una cosa che dura più giorni viene divisa in parti.</li>
-<li><strong>🕒 Quando</strong> — <em>✦ Primo libero</em> (il primo spazio libero, il bottone dice dove), <em>📅 Scelgo io</em> o <em>Da decidere</em> (resta da pianificare). Con <em>Scelgo io</em>: <strong>Una volta</strong> (un giorno, o senza data) o <strong>Più volte</strong> (<code>3 al giorno</code>, <code>2 a settimana</code>, <code>1 anno</code>: il campo capisce e il menu accanto si adegua; poi i giorni e per quanto). L'ora ha <strong>Inizio</strong> e <strong>Fine</strong> legati alla durata: scrivine due e il terzo segue; tocca il nome di un riquadro per tenerlo fermo (è quello evidenziato). Più volte al giorno: una riga Inizio → Fine per ognuna.</li>
-<li><strong>● Categoria</strong> — tocca un colore.</li>
-</ul>
-<p>Aprire una pillola, vedere la scelta già pronta e richiuderla basta: quella scelta resta.</p>
-<p><img class="ph" loading="lazy" alt="Il foglio del +: il nome, È un appuntamento, le pillole Durata · Quando · Categoria" src="guide/it/22-plus-sheet.webp" /><img class="dk" loading="lazy" alt="Il foglio del +: il nome, È un appuntamento, le pillole Durata · Quando · Categoria" src="guide/it/desk/22-plus-sheet.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Quando › Scelgo io › Una volta: il giorno, Inizio e Fine che seguono la durata" src="guide/it/54-plus-when.webp" /><img class="dk" loading="lazy" alt="Quando › Scelgo io › Una volta: il giorno, Inizio e Fine che seguono la durata" src="guide/it/desk/54-plus-when.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Più volte: «3 al giorno», una riga Inizio → Fine per ognuna" src="guide/it/55-plus-times.webp" /><img class="dk" loading="lazy" alt="Più volte: «3 al giorno», una riga Inizio → Fine per ognuna" src="guide/it/desk/55-plus-times.webp" /></p>
-<p><strong>Altre opzioni</strong> si apre sotto, nello stesso stile: importanza, scadenza, luogo, passaggi, <em>Prima serve…</em> e le regole (<em>Se fatta…</em>, <em>Se non riesce…</em>) — per queste due scrivi per cercare, tocca un suggerimento o <em>✚ Nuova</em> — e le note.</p>
-<p><img class="ph" loading="lazy" alt="Altre opzioni, aperte sotto il foglio" src="guide/it/56-plus-more.webp" /><img class="dk" loading="lazy" alt="Altre opzioni, aperte sotto il foglio" src="guide/it/desk/56-plus-more.webp" /></p>
-<p>Il bottone in fondo dice cosa farà: <em>Aggiungi</em> (da pianificare), <em>Metti nel primo libero · Mer 09:00</em>, <em>Metti nel piano · Domani · 10:00–11:00</em>. Invio nel nome fa lo stesso. Le scorciatoie scritte nel nome valgono ancora: <code>Dentista 1h</code>, <code>#lavoro</code>, <code>entro ven</code>, <code>ogni gio</code>, <code>3 volte a settimana</code>. Chi si ripete diventa una routine da solo. Un'attività nuova compare in cima alla sua lista sotto <em>Appena aggiunte</em>, e per qualche secondo una barra dice dove è andata, con <em>Annulla</em>.</p>
-<p><em>Pasto</em> apre l'editor del pasto.</p>
-<p><strong>Tieni premuto il +</strong> (o clic destro dal computer) per il menu completo: Attività, Evento, Da una routine, Pasto e <strong>Importa un elenco</strong>, che prende una lista intera che incolli, un'attività per riga.</p>
-<p><img class="ph" loading="lazy" alt="Tenendo premuto il +: il menu completo" src="guide/it/23-plus-menu.webp" /><img class="dk" loading="lazy" alt="Tenendo premuto il +: il menu completo" src="guide/it/desk/23-plus-menu.webp" /></p>
-<p>Nelle viste legate a un'altra app, il + ha in cima anche quello che si fa lì. In <strong>Allenamento</strong>: <em>▶ Pianifica un allenamento</em> (scegli un allenamento di Palestra, poi il giorno e lo spazio) e <em>Nuovo in Palestra ↗</em>. In <strong>Pasti</strong>: <em>▶ Pianifica un pasto</em> e <em>Nuovo in Ricette ↗</em>. Quello che scrivi nel campo sotto resta solo in Everyday. In <strong>Spesa</strong> il + aggiunge alla lista (condivisa con Ricette se è collegata).</p>
-<p><img class="ph" loading="lazy" alt="Il + in Allenamento: Pianifica un allenamento, Nuovo in Palestra" src="guide/it/36-plus-workout.webp" /><img class="dk" loading="lazy" alt="Il + in Allenamento: Pianifica un allenamento, Nuovo in Palestra" src="guide/it/desk/36-plus-workout.webp" /></p>
-<p>Tocca un'attività per aprirla. È divisa in parti che puoi chiudere; quello che non tocchi tiene un valore ragionevole.</p>
-<p><img class="ph" loading="lazy" alt="Un'attività aperta: durata, margine, importanza, categoria" src="guide/it/07-editor.webp" /><img class="dk" loading="lazy" alt="Un'attività aperta: durata, margine, importanza, categoria" src="guide/it/desk/07-editor.webp" /></p>
-<table>
-<thead>
-<tr>
-<th>Parte</th>
-<th>Cosa imposti</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Durata e importanza</td>
-<td>Quanto dura (30 minuti finché non dici altro), un <strong>margine</strong> dopo (qualche minuto in più aggiunto al blocco), quanto è importante, una o più categorie (la prima dà il colore). Per una routine in più giorni della settimana, <em>Durata diversa in certi giorni</em> (vedi <a href="#attivita-ricorrenti">Attività ricorrenti</a>).</td>
-</tr>
-<tr>
-<td>Quando</td>
-<td>Prima una scelta: <em>Una volta</em>, <em>Si ripete</em> o <em>Quando capita</em> (vedi sotto). È questa scelta a dire se è un'attività o una routine: <em>Si ripete</em> e <em>Quando capita</em> sono routine; poi solo quello che serve: giorno e ora, scadenza, la parte della giornata che preferisci, cose che devono venire prima (scrivi qualche lettera per trovare l'attività, o creane una nuova al volo), finestre di tempo (es. orario d'ufficio), promemoria. Per un'attività legata a un evento: l'evento e l'anticipo al posto della scadenza.</td>
-</tr>
-<tr>
-<td>Luogo</td>
-<td>Un indirizzo o un link. Con un luogo l'app aggiunge <em>Arrivare</em> (e, se vuoi, <em>Tornare</em>) col tempo di viaggio reale.</td>
-</tr>
-<tr>
-<td>Passaggi</td>
-<td>Parti dell'attività, ognuna con la sua durata; nel piano ogni passaggio ha il suo orario. Tocca ⚓ sul passaggio a cui si riferisce l'ora (es. <em>Allenamento</em> alle 19:00, così <em>Arrivare</em> viene prima).</td>
-</tr>
-<tr>
-<td>Checklist</td>
-<td>Cose da spuntare mentre la fai.</td>
-</tr>
-<tr>
-<td>Regole</td>
-<td>Cosa deve succedere prima o dopo, a seconda di come va (qualcosa da preparare prima, un seguito se fallisce, una spesa prima di un pasto…). Si vede quando <em>Regole, modelli e preparazioni</em> è attivo in Impostazioni → Avanzate; i modelli di giornata e le preparazioni sono allora elencati in quella pagina.</td>
-</tr>
-<tr>
-<td>Note</td>
-<td>Testo libero.</td>
-</tr>
-</tbody>
-</table>
-<p><img class="ph" loading="lazy" alt="Richiede prima: scrivi qualche lettera per trovare un'attività, o creane una nuova" src="guide/it/19-needs-first.webp" /><img class="dk" loading="lazy" alt="Richiede prima: scrivi qualche lettera per trovare un'attività, o creane una nuova" src="guide/it/desk/19-needs-first.webp" /></p>
-<p><img class="ph" loading="lazy" alt="La parte Luogo: indirizzo, Arrivare, Tornare, come ti muovi" src="guide/it/08-editor-place.webp" /><img class="dk" loading="lazy" alt="La parte Luogo: indirizzo, Arrivare, Tornare, come ti muovi" src="guide/it/desk/08-editor-place.webp" /></p>
+<p>Sul computer i tasti 1–5 cambiano aspetto al volo.</p>
+<p><img class="ph" loading="lazy" alt="Lista ▾: Lista, Riquadri, Kanban, Matrice, Abitudini" src="guide/it/34-sort.webp" /><img class="dk" loading="lazy" alt="Lista ▾: Lista, Riquadri, Kanban, Matrice, Abitudini" src="guide/it/desk/34-sort.webp" /></p>
+
+<p><img class="ph" loading="lazy" alt="Riquadri: le cose per categoria" src="guide/it/61-boxes.webp" /><img class="dk" loading="lazy" alt="Riquadri: le cose per categoria" src="guide/it/desk/61-boxes.webp" /></p>
+
+<h3 id="fatte-e-archivio">Fatte e archivio</h3>
+<p><strong>✓ Fatte</strong> elenca quello che hai finito, le ultime in cima; ↺ la riapre. <strong>📦 Archivia tutte</strong> toglie le cose fatte dall'app e le salva in un file nel tuo repository (<code>archive/AAAA-MM.json</code>), così l'app resta leggera. Le ritrovi in Impostazioni → Avanzate → Sincronizzazione con GitHub → <strong>📦 Archivio</strong>, mese per mese, con <em>Ripristina</em>; lì puoi anche accendere <em>Archivia da sola</em> (le cose fatte da più di 30 giorni).</p>
+<p><img class="ph" loading="lazy" alt="Fatte, con Archivia tutte" src="guide/it/63-done.webp" /><img class="dk" loading="lazy" alt="Fatte, con Archivia tutte" src="guide/it/desk/63-done.webp" /></p>
+
 <h3 id="salvate-e-routine">Salvate e routine</h3>
-<p><strong>Le routine</strong> sono quello che torna: le pulizie, la lavatrice, prendere i figli a scuola, la palestra, la corsa, i pasti. Alcune hanno un ritmo fisso, altre tornano ogni tanto. Non ti servono tutti i giorni: le guardi una volta a settimana e le aggiusti. È una routine ogni cosa che in <em>Quando</em> è <em>Si ripete</em> o <em>Quando capita</em>; <em>Una volta</em> è un'attività. Compaiono nelle viste insieme al resto (filtro <em>Tipo · Si ripete</em>); per averle tutte insieme, scegli quel filtro e salvalo come vista.</p>
-<p><strong>Salvate.</strong> La vista <em>Salvate</em> (era <em>Routine</em>) raccoglie quello che tieni per rifarlo. In cima <strong>↻ Si ripetono</strong>: le routine, con la loro settimana. Sotto <strong>Da rifare quando vuoi</strong>: le cose salvate senza un ritmo, con quanto durano, <em>ultima volta 12 ott</em> e <strong>▶</strong> per pianificarle. Non scegli più «routine» o «una volta»: tutto quello che si ripete è una routine da sé. Una cosa una volta finisce nelle Salvate solo se tocchi ☆ <strong>Salva</strong> nel +; fatta, resta lì per la prossima.</p>
-<p>Se qualche routine salvata non ha un ritmo (non entra mai fra le cose da pianificare), la vista lo dice con una scheda: per ognuna <em>1×/sett</em> o ✕, oppure <em>Tutte 1 volta a settimana</em> o <em>Vanno bene così</em>. Quelle che avevano dei giorni ma avevano perso il ritmo tornano settimanali da sole.</p>
-<p>Dove ci sono routine, la vista si legge anche per settimana. In alto: <em>Settimana 2–8 nov</em>, con come sta andando (<em>9 di 12 al loro posto · 2 da pianificare</em>); ‹ › passano ad altre settimane, e toccando la settimana torni a questa. Ogni routine ha i suoi sette giorni, con questi segni:</p>
+<p>Le <strong>routine</strong> sono quello che torna: le pulizie, la lavatrice, la palestra, la corsa, i pasti. È una routine ogni cosa che nel + ha <em>↻ Routine</em>. Le <strong>Salvate</strong> sono quello che tieni per rifarlo: le routine, e le cose che hai salvato con ☆ senza un ritmo (<em>Chiamare la mamma</em>, <em>Lavare la macchina</em>), con ▶ per pianificarle una volta.</p>
+<p>La vista <strong>↻ Routine</strong> le mostra per categoria, con la settimana in cima: <em>Settimana 16–22 nov · 6 di 10 al loro posto · 3 da pianificare</em>; ‹ › passano ad altre settimane. Ogni routine ha i suoi sette giorni, con questi segni:</p>
 <table>
 <thead>
 <tr>
@@ -256,156 +224,170 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 </tr>
 </tbody>
 </table>
-<p>Una routine senza ritmo ha invece <strong>▶</strong>, per pianificarla (scegli un giorno e uno spazio); tieni premuto il + e <em>Da una routine</em> fa lo stesso. Il <strong>+</strong> con <em>Si ripete</em> aggiunge una nuova routine (<code>Spazzatura ogni gio 10m</code>).</p>
-<p><img class="ph" loading="lazy" alt="Salvate: in cima le routine con la loro settimana" src="guide/it/27-saved.webp" /><img class="dk" loading="lazy" alt="Salvate: in cima le routine con la loro settimana" src="guide/it/desk/27-saved.webp" /></p>
-<h3 id="gli-allenamenti-da-palestra">Gli allenamenti da Palestra</h3>
-<p>Con Palestra collegata, le sue schede compaiono nella vista <strong>Allenamento</strong> (il gruppo Salute); il + lì ha <em>▶ Pianifica un allenamento</em> e <em>Nuovo in Palestra ↗</em>. Palestra decide nome, durata ed esercizi; Everyday decide quando. Il <strong>workout attivo</strong> di Palestra, cioè il piano della settimana, dà il ritmo:</p>
+<p><img class="ph" loading="lazy" alt="Routine: la settimana in cima, poi le routine per categoria" src="guide/it/27-saved.webp" /><img class="dk" loading="lazy" alt="Routine: la settimana in cima, poi le routine per categoria" src="guide/it/desk/27-saved.webp" /></p>
+
+<p>Se qualche routine salvata non ha un ritmo (non entra mai fra le cose da pianificare), la vista lo dice con una scheda: per ognuna <em>1×/sett</em> o ✕, oppure <em>Tutte 1 volta a settimana</em> o <em>Vanno bene così</em>.</p>
+<p>Tocca una routine per vedere come sta andando e cambiare quello che si cambia ogni tanto:</p>
 <ul>
-<li>Un allenamento in giorni fissi si ripete in quei giorni, all'ora del workout se ce l'ha, altrimenti scegli l'ora ogni settimana nel riquadro <em>Da pianificare</em> della domenica.</li>
-<li>Un allenamento messo due volte in «qualsiasi giorno» diventa <em>2 volte a settimana</em>, anche questo da pianificare in quel riquadro.</li>
-<li>Solo le schede del <strong>workout attivo</strong> (e di quello che parte dopo) compaiono in Everyday. Le altre restano fuori dalle liste, con i loro allenamenti passati, e tornano quando le metti in un workout.</li>
-<li>Un workout attivato «da lunedì» parte lunedì; fino ad allora continua il vecchio. Quando il workout cambia, quello che il vecchio aveva messo nel piano da quel giorno in poi esce dal piano; gli allenamenti già fatti restano.</li>
-<li><strong>Sposta a domani</strong> in Palestra sposta anche il blocco in Everyday, alla sincronizzazione successiva: alla stessa ora se è libera, altrimenti nel primo spazio libero di quel giorno. Spostarlo di nuovo lo segue passo per passo, e <em>Rimetti oggi</em> lo riporta indietro. Un allenamento già iniziato o fatto non si sposta.</li>
-<li>Una scheda eliminata in Palestra passa in <strong>Archiviate</strong>: i giorni passati restano, e non viene più pianificato.</li>
-</ul>
-<p>Il giorno dell'allenamento, la sua scheda in Oggi, il suo blocco e il suo editor dicono <strong>▶ Inizia in Palestra</strong>: apre Palestra su quell'allenamento e fa partire nello stesso momento il timer di Everyday (la barra in alto ha un link <em>Palestra ↗</em> per tornarci). Mentre l'allenamento è in corso in Palestra (anche se l'hai fatto partire da lì), Everyday lo vede entro un minuto: il blocco del giorno parte all'ora vera, con la barra in alto <em>in Palestra dalle 18:35</em> e <em>● in corso in Palestra</em>; una pausa in Palestra è una pausa anche qui. Se non c'era un blocco, ne compare uno provvisorio. Quando finisci in Palestra, la sessione torna alla sincronizzazione successiva: il blocco prende l'inizio e la fine veri, e i minuti di allenamento senza le pause. Un allenamento fatto in Palestra senza farlo partire da qui finisce da solo nel piano, sul blocco di quel giorno per lo stesso allenamento o come blocco nuovo. A sua volta Everyday dice a Palestra cosa è in programma nelle prossime due settimane, così Palestra mostra il tuo prossimo allenamento.</p>
-<p><strong>Tocca una routine</strong> per vedere come sta andando e cambiare quello che si cambia ogni tanto:</p>
-<ul>
-<li><strong>Ultime settimane</strong>: le tre settimane passate e questa, con <em>8 di 10 fatte</em>.</li>
-<li><strong>Quando</strong>: il ritmo, l'ora, la durata (apre la parte <em>Quando</em>, vedi sotto).</li>
-<li><strong>Periodo</strong>: da quando a quando, es. prendere Leo a scuola dal 14 set al 30 giu. Fuori dal periodo non viene pianificato niente.</li>
-<li><strong>Pause</strong>: un tratto di tempo in cui riposa (le vacanze di Natale, due settimane di malattia). Scegli l'inizio e <em>1 settimana</em>, <em>2 settimane</em>, <em>4 settimane</em> o una data di fine; lascia vuota la fine per metterla in pausa finché non la togli. Quello che era nel piano durante la pausa esce dal piano, e dopo torna da solo.</li>
+<li><strong>Ultime settimane</strong>: le tre settimane passate e questa, giorno per giorno.</li>
+<li><strong>Il ritmo</strong>: <em>Quando</em> (ogni quanto, a che ora, quanto dura), <em>Periodo</em> (da quando a quando: fuori dal periodo non viene pianificato niente) e <em>Pause</em> (le vacanze, due settimane di malattia: quello che era nel piano esce, e dopo torna da solo).</li>
 <li><strong>Salta un giorno di questa settimana</strong>: un tocco toglie quel giorno dal piano.</li>
-<li><em>Più dettagli</em> apre l'editor completo.</li>
+<li><strong>Più dettagli</strong> apre tutti i dettagli: passaggi, luogo, regole.</li>
 </ul>
-<p><img class="ph" loading="lazy" alt="Una routine aperta: ultime settimane, il ritmo, il periodo, le pause" src="guide/it/30-routine.webp" /><img class="dk" loading="lazy" alt="Una routine aperta: ultime settimane, il ritmo, il periodo, le pause" src="guide/it/desk/30-routine.webp" /></p>
-<h3 id="attivita-ricorrenti">Attività ricorrenti</h3>
-<p><strong>In cima alla scheda</strong> c'è tutto quello che serve per il quando, senza aprire niente. Sotto <em>Una volta · Si ripete · Quando capita</em>: per <em>Una volta</em> il giorno (<em>Oggi</em>, <em>Domani</em> o una data) e l'ora; per <em>Si ripete</em> i sette giorni da toccare (nessuno è acceso da solo: finché non ne scegli uno la riga dice <em>Scegli i giorni</em>), con <em>Ogni giorno</em>, <em>Feriali</em>, <em>Weekend</em>, <em>N volte a settimana</em> e <em>Ogni mese</em>, e l'ora — scrivere un'ora vuol dire <em>Sempre a quest'ora</em>, oppure <em>La scelgo ogni settimana</em>; poi la durata. Una riga riassume: <em>↻ Ogni giorno · 20:30 · 1h 30m · va nel piano da sola</em>, e dice anche i giorni diversi, per esempio <em>Gio: 20:00 · 1h</em>. La cena ogni giorno alle 20:30 è: <em>Si ripete</em>, <em>Ogni giorno</em>, <em>20:30</em>. <em>Orari diversi in giorni diversi…</em> apre la griglia della settimana. Anche i tipi di pasto (Colazione, Cena…) possono ripetersi così, e ogni volta è un pasto nel piano; la loro ora (Colazione 07:30) è già lì quando passi a <em>Si ripete</em>. In <em>Nel piano</em>, ✕ toglie solo quella volta (per una routine a orari fissi, quel giorno viene saltato), con <em>Annulla</em>. Ogni quanto, la fine, le pause e il resto sono più in basso, in <em>Altro → Ripetizione e scadenza</em>.</p>
-<p>La parte <em>Quando</em> comincia con una scelta:</p>
-<ul>
-<li><strong>Una volta</strong>: un giorno e un'ora, oppure niente (il planner trova uno spazio), e una scadenza se c'è.</li>
-<li><strong>Si ripete</strong>: <em>Ogni giorno</em>, <em>Certi giorni</em> (scegli i giorni, es. mar e gio), <em>N volte a settimana</em> o <em>Ogni mese</em>, con <em>Ogni N</em> e, se vuoi, una data di fine. Poi <em>E l'ora?</em>:</li>
-<li><strong>Sempre alla stessa ora</strong>: ogni ricorrenza delle prossime settimane va nel piano da sola (segnata ↻).</li>
-<li><strong>La scelgo ogni settimana</strong>: i giorni sono fissi, l'ora no. La scheda <em>Da pianificare questa settimana</em> in Oggi propone gli spazi liberi per ogni giorno (vedi <a href="#oggi">Oggi</a>). <em>N volte a settimana</em> funziona sempre così.</li>
-<li><strong>Quando capita</strong>: nessun giorno; aspetta sullo scaffale Routine del Planner finché non la pianifichi (comodo per le routine senza ritmo).</li>
-</ul>
-<p><img class="ph" loading="lazy" alt="La parte Quando: si ripete mar e gio, l'ora scelta ogni settimana" src="guide/it/24-when.webp" /><img class="dk" loading="lazy" alt="La parte Quando: si ripete mar e gio, l'ora scelta ogni settimana" src="guide/it/desk/24-when.webp" /></p>
-<p><strong>Per quanto?</strong> Una routine che si ripete può finire: <em>Sempre</em>, <em>Per … settimane</em>, <em>Per … volte</em> o <em>Fino al…</em>. Con <em>Per 10 volte</em> contano le volte fatte: quando segni <em>Fatto</em>, l'Esito del blocco dice <em>Conta per le 10 volte</em> con un interruttore, così puoi decidere che una volta fatta a metà conti, o che una fatta non conti. Una routine finita esce dal piano e dalle liste; la ritrovi in <em>Concluse</em>, da dove puoi riprenderla.</p>
-<p>Cambia una singola ricorrenza dal suo blocco, o tutta la serie dall'attività; quando cambi o elimini da un blocco l'app chiede <em>solo questa</em> o <em>questa e le successive</em>.</p>
-<p><strong>Durate e orari diversi per giorno.</strong> Le pulizie del martedì e del giovedì durano 45 minuti, quelle del sabato 2 ore (e magari il sabato iniziano alle 10). Ci sono due modi per dirlo:</p>
-<ul>
-<li><strong>Dal blocco.</strong> Cambia la durata (o l'ora, o tutte e due) di un sabato e <em>Salva</em>. L'app chiede a cosa vale: <strong>Tutti i sabati</strong> (la scelta principale: gli altri giorni restano come sono), <strong>Solo questa (sab 7 nov)</strong>, o <strong>Tutte, da qui in poi</strong>. <em>Annulla</em> sulla barra torna indietro. Per una routine di cui scegli l'ora ogni settimana, un'ora nuova vale già solo per quella volta e non chiede niente.</li>
-<li><strong>Nella routine.</strong> Tocca la durata (⏱) e accendi <strong>Durata diversa in certi giorni</strong>: compare una durata per ogni giorno della routine. Il bottone della durata mostra poi il riassunto, <em>Mar, Gio: 45m · Sab: 2h</em>, e così anche la scheda della routine.</li>
-</ul>
-<p><img class="ph" loading="lazy" alt="Una nuova durata su un martedì: tutti i martedì, solo questa, o tutte" src="guide/it/50-daylen-ask.webp" /><img class="dk" loading="lazy" alt="Una nuova durata su un martedì: tutti i martedì, solo questa, o tutte" src="guide/it/desk/50-daylen-ask.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Durata diversa in certi giorni: una durata per ogni giorno" src="guide/it/51-daylen.webp" /><img class="dk" loading="lazy" alt="Durata diversa in certi giorni: una durata per ogni giorno" src="guide/it/desk/51-daylen.webp" /></p>
-<p><strong>Apprendimento intelligente.</strong> Se lo accendi (Impostazioni → <em>La mia giornata</em>), l'app guarda i tempi reali del timer: quando in un giorno della settimana una routine ha preso molto più o molto meno del previsto per 3 volte di fila, l'Esito del blocco lo dice — <em>Il giovedì ci metti di più · Le ultime 3 volte: 1h 12m, 1h 15m, 1h 10m</em> — e propone <em>Usa 1h 15m per i giovedì</em>. <em>Lascia così</em> non chiede più per quel blocco; <em>Non chiederlo più</em> lo spegne per quella routine. Senza il timer non succede niente: è spento finché non lo accendi.</p>
-<p><img class="ph" loading="lazy" alt="L'Esito propone la durata che hai davvero impiegato il giovedì" src="guide/it/52-learn.webp" /><img class="dk" loading="lazy" alt="L'Esito propone la durata che hai davvero impiegato il giovedì" src="guide/it/desk/52-learn.webp" /></p>
-<h3 id="trovare-le-cose">Trovare le cose</h3>
-<p>La ricerca, in cima a ogni vista, guarda in titoli, note, luoghi, categorie, passaggi e checklist; cerca dentro quello che la vista mostra. <strong>Filtri</strong> restringe, <strong>▤</strong> ordina e raggruppa (vedi <a href="#le-viste">Le viste</a>). La Spesa ha i suoi modi di vedere la lista, vedi <a href="#pasti-lista-della-spesa-e-spese">Pasti, lista della spesa e spese</a>.</p>
-<p><img class="ph" loading="lazy" alt="Filtri: tipo, stato, quando, gruppo, e Salva come vista" src="guide/it/26-task-tools.webp" /><img class="dk" loading="lazy" alt="Filtri: tipo, stato, quando, gruppo, e Salva come vista" src="guide/it/desk/26-task-tools.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Ordina e raggruppa: toccala di nuovo per invertirla" src="guide/it/34-sort.webp" /><img class="dk" loading="lazy" alt="Ordina e raggruppa: toccala di nuovo per invertirla" src="guide/it/desk/34-sort.webp" /></p>
-<p>Ogni riga si legge allo stesso modo: il titolo, una riga di dettagli (giorno, durata, luogo, categoria) e l'importanza come punti esclamativi arancioni a destra. Un ⚠ vuol dire che manca un dettaglio al planner.</p>
+<p><img class="ph" loading="lazy" alt="Una routine aperta: le ultime settimane, il ritmo, salta un giorno" src="guide/it/30-routine.webp" /><img class="dk" loading="lazy" alt="Una routine aperta: le ultime settimane, il ritmo, salta un giorno" src="guide/it/desk/30-routine.webp" /></p>
+
+<p><strong>Durate e orari diversi per giorno.</strong> Le pulizie del martedì e del giovedì durano 45 minuti, quelle del sabato 2 ore. Cambia la durata (o l'ora) su un blocco del sabato: l'app chiede se vale per <em>Tutti i sabati</em>, solo questa, o <em>Tutte, da qui in poi</em>. Oppure, nei dettagli della routine, accendi <em>Durata diversa in certi giorni</em>. Con <em>Apprendimento intelligente</em> acceso (Impostazioni → La mia giornata), quando una routine prende per 3 volte di fila molto più o molto meno del previsto in un giorno della settimana, l'esito del blocco propone la durata giusta per quel giorno.</p>
+<p><strong>Per quanto?</strong> Una routine può finire: <em>Sempre</em>, <em>4 settimane</em>, <em>10 volte</em> o fino a una data. Con <em>10 volte</em> contano le volte fatte. Una routine finita esce dal piano e dalle liste.</p>
+<h3 id="gli-allenamenti-da-palestra">Gli allenamenti da Palestra</h3>
+<p>Con Palestra collegata, le sue schede compaiono nella vista <strong>🏋 Allenamento</strong>. Palestra decide nome, durata ed esercizi; Everyday decide quando. Il workout attivo di Palestra (il piano della settimana) dà il ritmo: un allenamento in giorni fissi si ripete in quei giorni; uno messo due volte in «qualsiasi giorno» diventa <em>2 volte a settimana</em>, da fissare in <em>Routine da fissare</em>. Solo le schede del workout attivo compaiono in Everyday.</p>
+<p>Il giorno dell'allenamento, il suo blocco dice <strong>▶ Inizia in Palestra</strong>: apre Palestra su quell'allenamento e fa partire anche il timer di Everyday. Quando finisci, la sessione torna alla sincronizzazione successiva con l'inizio e la fine veri. Un allenamento fatto in Palestra senza partire da qui finisce da solo nel piano; <em>Sposta a domani</em> in Palestra sposta anche il blocco qui. A sua volta Everyday dice a Palestra cosa è in programma nelle prossime due settimane.</p>
 <h2 id="pianificare">Pianificare</h2>
-<h3 id="le-viste_1">Le viste</h3>
-<p>Il Planner mostra il tuo piano come <strong>Giorno</strong>, <strong>Settimana</strong> o <strong>Mese</strong>. Il Giorno è un'<strong>agenda</strong>: le cose in ordine di orario, ognuna con la sua ora di inizio e fine a sinistra e la durata come numero e come barretta. Tra una cosa e l'altra, una riga tratteggiata dice quanto tempo libero c'è: <em>Libero · 2h 20m · cosa ci sta?</em> (dentro le ore che il planner può usare, Impostazioni → Planner). La <strong>Settimana</strong> è una lista dei sette giorni, ognuno con la sua barra di carico e le cose del giorno come piccole etichette con l'ora; tocca un giorno per aprirlo. Il <strong>Mese</strong> è una griglia.</p>
-<p><strong>Un blocco lungo con altre cose dentro</strong> (dalle 2 ore in su) diventa un riquadro che le contiene: le cose che cadono nelle sue ore sono righe dentro il riquadro, e in fondo c'è <em>21:00 · fine</em>. Se il blocco lascia fare altro (un evento segnato libero su Google, o un blocco che può sovrapporsi), dentro si vedono anche i suoi spazi liberi. <em>▴ chiudi</em> lo riduce a una riga che dice cosa c'è dentro.</p>
-<p><img class="ph" loading="lazy" alt="Il Giorno: un'agenda con il tempo libero in mezzo" src="guide/it/09-plan-day.webp" /><img class="dk" loading="lazy" alt="Il Giorno: un'agenda con il tempo libero in mezzo" src="guide/it/desk/09-plan-day.webp" /></p>
-<p><img class="ph" loading="lazy" alt="La Settimana: i giorni in lista" src="guide/it/12-week.webp" /><img class="dk" loading="lazy" alt="La Settimana: i giorni in lista" src="guide/it/desk/12-week.webp" /></p>
-<p>Se preferisci la linea del tempo a ore (con i blocchi da trascinare e il cassetto <em>Da pianificare</em> in fondo), scegli Impostazioni → Planner → <em>Aspetto del Planner</em> → <em>A ore</em>.</p>
+<h3 id="giorno-settimana-mese">Giorno, settimana, mese</h3>
+<p>Il <strong>Planner</strong> mostra il tuo piano. Sotto il titolo, ‹ › passano al giorno (o alla settimana, al mese) prima o dopo, <em>Oggi</em> torna a oggi, e la data dice quanto è pianificato e quanto fatto. Il pulsante sotto sceglie il periodo: <strong>Giorno</strong>, <strong>Settimana</strong> o <strong>Mese</strong>. La barra sottile dice quanto è pieno il giorno rispetto al tuo limite (Impostazioni → La mia giornata).</p>
+<p><img class="ph" loading="lazy" alt="Il Giorno in Agenda: le cose in ordine, con il tempo libero in mezzo" src="guide/it/09-plan-day.webp" /><img class="dk" loading="lazy" alt="Il Giorno in Agenda: le cose in ordine, con il tempo libero in mezzo" src="guide/it/desk/09-plan-day.webp" /></p>
+
+<p>Nel <strong>Giorno</strong> (aspetto <em>Agenda</em>) le cose sono in ordine di orario, ognuna con l'inizio e la fine a sinistra e la durata come barretta. Le cose fatte si raccolgono in una riga in cima (<em>✓ 2 fatte</em>). Tra una cosa e l'altra, una riga tratteggiata dice quanto tempo libero c'è: <em>Libero · 1h · cosa ci sta?</em> Un blocco lungo con altre cose dentro diventa un riquadro che le contiene, con <em>▴ chiudi</em>. In cima, <em>Prossima</em> dice cosa viene ora, e le schede per le cose <a href="#rimaste-indietro-e-conflitti">rimaste indietro</a> e i conflitti.</p>
+<p>La <strong>Settimana</strong> è una lista dei sette giorni, ognuno con la sua barra di carico e le cose del giorno come piccole etichette con l'ora; tocca un giorno per aprirlo. Il <strong>Mese</strong> è una griglia: in ogni giorno le prime cose e <em>altri N</em>; ⚠ segna i giorni con un conflitto.</p>
+<p><img class="ph" loading="lazy" alt="La Settimana" src="guide/it/12-week.webp" /><img class="dk" loading="lazy" alt="La Settimana" src="guide/it/desk/12-week.webp" /></p>
+
+<p><img class="ph" loading="lazy" alt="Il Mese" src="guide/it/64-month.webp" /><img class="dk" loading="lazy" alt="Il Mese" src="guide/it/desk/64-month.webp" /></p>
+
+<h3 id="gli-aspetti-del-planner">Gli aspetti del Planner</h3>
+<p>Il pulsante in alto a destra (<strong>☰ Agenda ▾</strong>) sceglie come appare il Planner. Ognuno funziona con Giorno, Settimana e Mese; sul computer i tasti 1–4 cambiano al volo.</p>
+<p><img class="ph" loading="lazy" alt="Agenda, A ore, Scaletta, Mappa" src="guide/it/35-planner-look.webp" /><img class="dk" loading="lazy" alt="Agenda, A ore, Scaletta, Mappa" src="guide/it/desk/35-planner-look.webp" /></p>
+
+<ul>
+<li><strong>Agenda</strong>: la giornata in lista, con il tempo libero in mezzo (sopra). <em>Le fatte</em>: piegate in una riga o in lista.</li>
+<li><strong>A ore</strong>: la linea del tempo, con i blocchi da trascinare; la linea rossa è adesso. In fondo, il cassetto <em>Da pianificare</em>; <em>✦ Pianifica per me</em> e <em>+ Aggiungi</em> in cima.</li>
+<li><strong>Scaletta</strong>: i tuoi <strong>fili</strong>, cioè le cose fatte di passi in ordine (un appuntamento con le cose da fare prima, un progetto). Ogni passo dice se è fatto, se <em>si può fare</em> o cosa aspetta; <em>+ Nuovo filo</em> ne crea uno. Sotto, le cose sciolte di quel giorno.</li>
+<li><strong>Mappa</strong>: il tempo scende lungo il lato e le categorie vanno in colonne (<em>corsie</em>), così vedi come si distribuisce la giornata o la settimana; sul computer, passando sopra un blocco si apre la sua scheda.</li>
+</ul>
+<p><img class="ph" loading="lazy" alt="A ore" src="guide/it/65-hours.webp" /><img class="dk" loading="lazy" alt="A ore" src="guide/it/desk/65-hours.webp" /></p>
+
+<p><img class="ph" loading="lazy" alt="Scaletta: il filo del Concerto, passo per passo" src="guide/it/66-scaletta.webp" /><img class="dk" loading="lazy" alt="Scaletta: il filo del Concerto, passo per passo" src="guide/it/desk/66-scaletta.webp" /></p>
+
+<p><img class="ph" loading="lazy" alt="Mappa: la settimana, una corsia per categoria" src="guide/it/67-map.webp" /><img class="dk" loading="lazy" alt="Mappa: la settimana, una corsia per categoria" src="guide/it/desk/67-map.webp" /></p>
+
+<h3 id="un-blocco-aperto">Un blocco aperto</h3>
+<p>Tocca una cosa del Planner (o di Oggi) per aprirla. La scheda dice categoria, taglia, giorno e ora. Se ha dei <strong>passaggi</strong>, li vedi uno alla volta con <em>✓ Passaggio fatto</em> e ‹ › per gli altri. <strong>Focus suggerito</strong> propone il modo di farla (<em>3 × 50′ con 15′ di pausa</em>) con <em>▶ Inizia focus</em>, o <em>inizia senza timer</em>. In fondo <strong>✓ Fatto</strong>, <strong>🕒 Sposta</strong> (un altro giorno o un'altra ora) e <strong>✎ Modifica</strong>.</p>
+<p><img class="ph" loading="lazy" alt="Un blocco aperto: il passaggio, il focus, Fatto · Sposta · Modifica" src="guide/it/13-block.webp" /><img class="dk" loading="lazy" alt="Un blocco aperto: il passaggio, il focus, Fatto · Sposta · Modifica" src="guide/it/desk/13-block.webp" /></p>
+
+<p>Il blocco di una routine ha in più la riga del ritmo e un pulsante per aprire la routine; quando cambi un turno di una routine l'app chiede se vale <em>solo per questo</em> o <em>per questo e i successivi</em>.</p>
 <h3 id="il-tempo-libero">Il tempo libero</h3>
-<p>Tocca <strong>cosa ci sta?</strong> su una riga libera: si apre l'elenco delle cose da pianificare che ci stanno, e un tocco ne mette una lì, a quell'ora.</p>
-<p><img class="ph" loading="lazy" alt="Cosa ci sta: le cose da pianificare che entrano in quel tempo" src="guide/it/37-gap-fits.webp" /><img class="dk" loading="lazy" alt="Cosa ci sta: le cose da pianificare che entrano in quel tempo" src="guide/it/desk/37-gap-fits.webp" /></p>
-<h3 id="pianifica-due-strade">Pianifica: due strade</h3>
-<p>Una sola scheda in cima al Giorno e alla Settimana dice cosa resta: <em>9 da pianificare</em> (attività senza giorno e turni di routine di questa settimana ancora senza ora). Sul telefono <strong>Pianifica</strong> chiede come:</p>
+<p>Tocca <strong>cosa ci sta?</strong> su una riga libera (o <em>Spazi liberi</em> in Oggi): si apre l'elenco delle attività e delle routine che entrano in quel tempo, e un tocco ne mette una lì.</p>
+<p><img class="ph" loading="lazy" alt="1h libera dalle 13:00: cosa ci sta" src="guide/it/37-gap-fits.webp" /><img class="dk" loading="lazy" alt="1h libera dalle 13:00: cosa ci sta" src="guide/it/desk/37-gap-fits.webp" /></p>
+
+<h3 id="pianifica">Pianifica</h3>
+<p>Sul telefono, in basso nel Planner c'è una barra: quante cose restano da pianificare, il tempo libero del giorno, e <strong>✦ Pianifica ▾</strong>. Pianifica lavora sul periodo che stai guardando (oggi, la settimana, il mese) e chiede per prima cosa come:</p>
+<p><img class="ph" loading="lazy" alt="Pianifica: Automatico o Manuale" src="guide/it/41-plan-choose.webp" /><img class="dk" loading="lazy" alt="Pianifica: Automatico o Manuale" src="guide/it/desk/41-plan-choose.webp" /></p>
+
 <ul>
-<li><strong>✦ Suggerimento intelligente</strong>: l'app trova il tempo libero per tutte, tu guardi le proposte e le aggiungi (vedi <a href="#lasciar-pianificare-lapp">Lasciar pianificare l'app</a>).</li>
-<li><strong>Scelgo io</strong>: cerchi, scegli una cosa e poi dove.</li>
+<li><strong>✦ Automatico</strong>: l'app propone, tu tieni o togli.</li>
+<li><strong>✎ Manuale</strong>: scegli tu cosa e dove, con l'aiuto di uno schema.</li>
 </ul>
-<p><img loading="lazy" alt="Pianifica sul telefono: Suggerimento intelligente o Scelgo io" src="guide/it/41-plan-choose.webp" /></p>
-<h3 id="scelgo-io-mettere-le-cose-a-mano">Scelgo io: mettere le cose a mano</h3>
-<p><em>Scelgo io</em> apre un elenco con la ricerca in cima e quattro schede (in <em>Da pianificare</em> basta toccare una riga): <strong>Da pianificare</strong>, <strong>Routine</strong> (i turni di questa settimana, con quante volte sono già nel piano, e le routine <em>quando capita</em>), <strong>Nel piano</strong> (per trovare e spostare quello che c'è già) e <strong>Tutte</strong>. Tocca una cosa: in cima compare <em>Tocca uno spazio acceso per «Chiamare Marco» (20m)</em>, e nell'agenda si accendono gli spazi liberi dove ci sta. Tocca uno spazio e va lì. Un turno di routine tiene il suo giorno; se lo metti in un altro giorno l'app chiede se va <em>Al posto di</em> un turno di quella settimana o <em>In più</em>. Dalla scheda di una routine, <strong>+ Un'altra volta…</strong> fa lo stesso: scegli dove, e la metti una volta in più. Puoi metterla anche in uno spazio troppo corto (dice <em>mettila qui (non basta)</em>; su un computer anche trascinandola): va lì, e la barra in basso avvisa — <em>⚠ «Lungo lavoro» e «Sera» si sovrappongono</em>, o quanto tempo manca. ✕ sulla scheda in cima smette.</p>
-<p><img loading="lazy" alt="Scelgo io: cerca, e le schede Da pianificare, Routine, Nel piano, Tutte" src="guide/it/42-mine.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Una cosa scelta: gli spazi dove ci sta si accendono, i blocchi tratteggiati si possono prendere" src="guide/it/43-placing.webp" /><img class="dk" loading="lazy" alt="Una cosa scelta: gli spazi dove ci sta si accendono, i blocchi tratteggiati si possono prendere" src="guide/it/desk/43-placing.webp" /></p>
-<p><strong>Su un orario già occupato.</strong> Mentre metti qualcosa, i blocchi non ancora fatti e gli eventi sono tratteggiati. Toccane uno (o, su un computer, lasciaci sopra la cosa che trascini): un foglio mette le due cose una accanto all'altra e chiede — <strong>Mettila subito dopo</strong> (la scelta principale: l'altra resta dov'è), <strong>Al posto di …</strong> (prende quell'ora, poi dici dove va l'altra: <em>Al primo spazio libero</em>, <em>Scelgo io dove</em>, o <em>Torna in Da pianificare</em>; per un turno di routine <em>Di nuovo da pianificare</em> o <em>Salta questo turno</em>), oppure <strong>Insieme, in parallelo</strong> (tutte e due a quell'ora, senza avviso per queste due). Un solo <em>Annulla</em> rimette a posto tutto: anche con <em>Scelgo io dove</em> la barra arriva alla fine (<em>2 spostate · …</em>) e <em>Annulla tutto</em> rimette le due dov'erano. Per un turno di routine <em>Al primo spazio libero</em> resta nella sua parte del giorno (una cena, la sera). Un evento tuo di Google non si sposta da qui, quindi lì ci sono <em>subito dopo</em> e <em>insieme</em>; su un invito c'è anche <em>Non ci vado · metti qui</em>, vedi <a href="#google-calendar">Google Calendar</a>.</p>
-<p><img class="ph" loading="lazy" alt="Dove va l'altro: primo spazio libero, Scelgo io dove, Torna in Da pianificare" src="guide/it/44-swap.webp" /><img class="dk" loading="lazy" alt="Dove va l'altro: primo spazio libero, Scelgo io dove, Torna in Da pianificare" src="guide/it/desk/44-swap.webp" /></p>
-<p>Altri modi:</p>
+<p>Poi lo <strong>schema</strong>: <em>come distribuire il tempo?</em> Uno schema dice quante cose grandi, medie e piccole entrano in una giornata:</p>
+<p><img class="ph" loading="lazy" alt="Gli schemi: Giornata leggera, Giornata piena, Prima il rospo, Lavoro profondo, Libero" src="guide/it/68-plan-tpl.webp" /><img class="dk" loading="lazy" alt="Gli schemi: Giornata leggera, Giornata piena, Prima il rospo, Lavoro profondo, Libero" src="guide/it/desk/68-plan-tpl.webp" /></p>
+
+<table>
+<thead>
+<tr>
+<th>Schema</th>
+<th>Cosa fa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Giornata leggera</td>
+<td>1 grande, 1 media, 3 piccole</td>
+</tr>
+<tr>
+<td>Giornata piena</td>
+<td>1 grande, 3 medie, 5 piccole</td>
+</tr>
+<tr>
+<td>Prima il rospo</td>
+<td>la più pesante per prima, poi il resto</td>
+</tr>
+<tr>
+<td>Lavoro profondo</td>
+<td>2 blocchi da 90′, poi le cose brevi</td>
+</tr>
+<tr>
+<td>Libero</td>
+<td>nessuno schema, fino al tuo limite giornaliero</td>
+</tr>
+</tbody>
+</table>
+<p><em>Altri schemi in Impostazioni</em> (Impostazioni → Planner) accende anche <em>Le 3 più importanti</em>, <em>Ivy Lee</em> (6 cose in ordine), <em>Sassi grandi</em>, <em>Pomodoro</em> (8 pomodori da 25′; ogni cosa prende i suoi) e <em>Temi della settimana</em> (un tema, cioè una categoria, per ogni giorno).</p>
+<p><strong>Automatico.</strong> Dopo lo schema, le proposte compaiono <strong>tratteggiate</strong> al loro posto nell'agenda, anche le ore per i turni di routine senza ora; solo nei giorni del periodo e senza andare sopra agli appuntamenti. Una scheda in cima dice <em>10 proposte · su 3 giorni</em>, con <strong>Elenco</strong> (per vederle tutte), <strong>Annulla</strong> e <strong>Aggiungi</strong>. Ogni proposta ha ✓ (la tiene subito) e ✕ (la toglie). Se un giorno è già pieno, l'app lo dice e lascia fuori quello che non ci sta.</p>
+<p><img class="ph" loading="lazy" alt="Le proposte tratteggiate, con Elenco · Annulla · Aggiungi" src="guide/it/11-suggest-previews.webp" /><img class="dk" loading="lazy" alt="Le proposte tratteggiate, con Elenco · Annulla · Aggiungi" src="guide/it/desk/11-suggest-previews.webp" /></p>
+
+<p><strong>Manuale.</strong> Dopo lo schema, <em>Dove le metto?</em>: <strong>Negli spazi liberi</strong> (una dopo l'altra, dove c'è posto) o <strong>All'ora che dico io</strong> (anche sopra altre cose: poi le sistemi). Poi l'elenco delle cose: la ricerca in cima, il menu della fonte (<em>Da pianificare</em>, <em>Routine</em>, <em>Nel piano</em>, <em>Salvate</em>, <em>Tutte</em>) e le cose in riquadri <em>Per categoria</em>, <em>Per quando</em> o <em>Per durata</em>. <strong>↑</strong> segna quelle che entrano nel prossimo posto libero dello schema.</p>
+<p><img class="ph" loading="lazy" alt="Manuale: le cose da pianificare, in riquadri per categoria" src="guide/it/42-mine.webp" /><img class="dk" loading="lazy" alt="Manuale: le cose da pianificare, in riquadri per categoria" src="guide/it/desk/42-mine.webp" /></p>
+
+<p>Tocca una cosa e va nel posto giusto dello schema (grande, media o piccola); la barra in fondo si riempie: <em>Nel giorno · 3 di 5</em>. Toccala per vedere i posti, con l'ora di ognuna e ✕ per toglierla. <strong>Metti nel giorno →</strong> le mette nel piano; <strong>Svuota</strong> ricomincia. In cima, le tre etichette (<em>Manuale · Giornata leggera · Negli spazi liberi</em>) riportano al passo da cambiare.</p>
+<p><img class="ph" loading="lazy" alt="Nel giorno: i posti dello schema, riempiti" src="guide/it/43-placing.webp" /><img class="dk" loading="lazy" alt="Nel giorno: i posti dello schema, riempiti" src="guide/it/desk/43-placing.webp" /></p>
+
+<div class="desk-only">
+<p>Sul computer Pianifica sta nel pannello a destra, sopra gli avvisi e le cose da pianificare: puoi anche <strong>trascinare</strong> una cosa dal pannello su uno spazio libero dell'agenda, su un altro giorno, o su un blocco per prenderne il posto. Anche un blocco dell'agenda si trascina in un altro spazio, o di nuovo sul pannello: esce dal piano e torna da pianificare (con <em>Annulla</em>).</p>
+</div>
+<h3 id="rimaste-indietro-e-conflitti">Rimaste indietro e conflitti</h3>
+<p>Un blocco di oggi la cui ora è passata senza un esito dice ⏰ <em>passato</em>, e una scheda in cima al giorno le raccoglie: <em>⏰ 1 cosa rimasta indietro oggi</em>, con ✓ (fatto), ✕ (non riuscito) e <em>→ più tardi</em>. Il numero giallo sull'icona del Planner le conta anche quando sei altrove.</p>
+<p>Se due blocchi si sovrappongono, o uno viene prima di qualcosa da cui dipende, compare <strong>⚠ 1 conflitto</strong>: toccalo per l'elenco. Ogni conflitto ha i link <em>→</em> alle due cose e tre scelte: <strong>Sistema</strong> (lascia fare all'app), <strong>Scegli</strong> (mette le due cose una accanto all'altra: tieni quella che resta, poi dici dove va l'altra: al primo spazio libero, dove dici tu, o di nuovo da pianificare) e <strong>Va bene così</strong> (restano sovrapposte, senza avviso). Sul computer gli stessi avvisi sono nel pannello a destra. Un appuntamento e un evento di Google restano sempre fissi.</p>
+<p><img class="ph" loading="lazy" alt="Un conflitto aperto: Sistema, Scegli, Va bene così" src="guide/it/49-conflicts.webp" /><img class="dk" loading="lazy" alt="Un conflitto aperto: Sistema, Scegli, Va bene così" src="guide/it/desk/49-conflicts.webp" /></p>
+
+<h2 id="resoconto">Resoconto</h2>
+<p>Il <strong>Resoconto</strong> dice com'è andata. Come nel Planner, ‹ › cambiano periodo e il pulsante sceglie <strong>Giorno</strong>, <strong>Settimana</strong> o <strong>Mese</strong>; <em>⇄ Confronta con</em> mette accanto il periodo prima o la tua media. In alto a destra, <strong>Riepilogo</strong> o <strong>Elenco</strong> (tutto quello del periodo, con il suo stato).</p>
+<p><img class="ph" loading="lazy" alt="Resoconto della settimana: le ore, l&#x27;equilibrio, dove va il tempo" src="guide/it/69-report.webp" /><img class="dk" loading="lazy" alt="Resoconto della settimana: le ore, l&#x27;equilibrio, dove va il tempo" src="guide/it/desk/69-report.webp" /></p>
+
+<p>Il Riepilogo comincia con quattro numeri: le ore <strong>pianificate</strong>, quante cose <strong>fatte</strong>, quante <strong>da segnare</strong> (passate senza un esito) e quante <strong>non riuscite</strong>. Poi:</p>
 <ul>
-<li>Tocca <strong>cosa ci sta?</strong> in uno spazio libero: elenca le attività e le routine che ci stanno (vedi sopra).</li>
-<li>Il <strong>+</strong> aggiunge un'attività (vedi <em>Aggiungere le cose</em>): <em>✦ Primo libero</em> la mette nel primo spazio libero, <em>📅 Scelgo io</em> ti fa scegliere. Tieni premuto il + per un evento, una routine o un pasto.</li>
-<li>Su un computer trascina una cosa dal pannello a destra su uno spazio libero, su un altro giorno, o su un blocco per prenderne il posto. Anche un blocco dell'agenda si trascina in un altro spazio, o di nuovo sul pannello: esce dal piano e torna da pianificare (con <em>Annulla</em>). Gli appuntamenti e i blocchi con un Esito restano dove sono. Quando non resta niente da pianificare, la scheda <em>Da pianificare</em> del pannello sparisce.</li>
+<li><strong>Equilibrio</strong>: una barra per giorno, divisa per categoria; la linea tratteggiata è il tuo limite giornaliero.</li>
+<li><strong>Dove va il tempo</strong>: le ore per categoria.</li>
+<li><strong>Com'è andata?</strong>: le cose passate senza esito, con ✓, ✕ e ↩ (di nuovo da pianificare).</li>
+<li><strong>E dentro cosa</strong>: ogni riquadro grande quanto il suo tempo.</li>
 </ul>
-<p><strong>Rimaste indietro.</strong> Un blocco di oggi la cui ora è passata senza un Esito dice <em>⏰ passato</em>, e in cima al giorno una scheda le raccoglie tutte — <em>⏰ 2 cose rimaste indietro oggi</em> — con ✓ (fatto), ✕ (non riuscito) e <em>→ dopo</em> (al primo spazio libero da adesso), ognuno con <em>Annulla</em>. Il numero giallo sull'icona del Planner le conta anche quando sei in un'altra scheda.</p>
-<p><strong>I numeri sull'icona del Planner.</strong> Rosso: i conflitti da qui alla fine della settimana. Giallo: le cose rimaste indietro. Verde: quello che resta da pianificare. In Impostazioni → <em>Planner</em> scegli quali mostrare (anche nessuno) e se gli orari sono a <strong>24 ore</strong> (il default, <code>14:30</code>) o a 12 (<code>2:30 pm</code>).</p>
-<h3 id="un-blocco-aperto-e-il-suo-esito">Un blocco aperto e il suo Esito</h3>
-<p>Tocca una cosa dell'agenda per aprirla. L'orario è <strong>Inizio → Fine</strong>, con la durata sotto: uno dei due orari è <strong>fisso</strong> (ha l'anello acceso; all'apertura è l'Inizio). Tocca <em>Inizio</em> o <em>Fine</em> per scegliere quale; poi una durata parte da lì — con la Fine fissa alle 14:00, <em>1h 30m</em> fa iniziare alle 12:30. Tocca un orario per scriverlo: scrivere l'Inizio sposta il blocco (la fine segue), scrivere la Fine cambia la durata. Sotto c'è <strong>il resto della giornata</strong>: gli altri blocchi in grigio, gli eventi nel loro colore, questo blocco in verde acqua. Se si sovrappone a qualcosa lo vedi tratteggiato, con <em>Si sovrappone a …</em> e <strong>Sposta alle …</strong> (il primo orario libero dove ci sta); puoi anche trascinare il blocco sulla striscia. <em>Nascondi</em> la toglie (e <em>Mostra la giornata</em> la riporta), e l'app se lo ricorda.</p>
-<p><img class="ph" loading="lazy" alt="Inizio → Fine con la Fine fissa, le durate, e il resto della giornata" src="guide/it/53-timepair.webp" /><img class="dk" loading="lazy" alt="Inizio → Fine con la Fine fissa, le durate, e il resto della giornata" src="guide/it/desk/53-timepair.webp" /></p>
-<p>Poi passaggi e checklist, note. In fondo c'è l'<strong>Esito</strong>: <strong>▶ Inizia</strong> (solo oggi: parte il timer), <strong>✓ Fatto</strong> e <strong>✕ Non riuscito</strong>. Dopo, l'Esito dice com'è andata (<em>Fatta · ci hai messo 1h 12m, previste 40m</em>) con <em>Annulla</em>.</p>
-<p><img class="ph" loading="lazy" alt="Un blocco aperto, con l'Esito in fondo" src="guide/it/13-block-travel.webp" /><img class="dk" loading="lazy" alt="Un blocco aperto, con l'Esito in fondo" src="guide/it/desk/13-block-travel.webp" /></p>
-<h3 id="lasciar-pianificare-lapp">Lasciar pianificare l'app</h3>
-<p><strong>✦ Suggerimento intelligente</strong> è un unico percorso guidato, con lo stesso nome su telefono e computer. Scegli il periodo (il giorno che guardi — <em>Solo gio 5</em> —, qualche giorno, una settimana, due, il mese). Se ad alcune attività manca un dettaglio che serve al planner, lo chiede lì — una durata con un tocco, un luogo, se dividere un'attività più lunga del limite giornaliero — senza aprirle. Poi le proposte compaiono tratteggiate al loro posto nell'agenda, anche le ore per i turni di routine senza ora: routine e attività sono sistemate insieme, quindi non si sovrappongono, e solo nei giorni scelti. La scheda diventa <em>7 proposte · Annulla · Aggiungi</em>, con lo stesso numero ovunque. Ogni proposta ha <strong>✓</strong> (la mette subito nel piano) e <strong>✕</strong> (la toglie), anche in <em>Elenco</em>; <strong>Aggiungi</strong> mette tutte quelle rimaste (dopo un ✓ dice <em>Aggiungi le altre</em>), <strong>Annulla</strong> toglie le rimaste e lascia quelle già tenute.</p>
-<p><img class="ph" loading="lazy" alt="Pianifica: scegli il periodo e completa i dettagli mancanti lì" src="guide/it/10-suggest-dialog.webp" /><img class="dk" loading="lazy" alt="Pianifica: scegli il periodo e completa i dettagli mancanti lì" src="guide/it/desk/10-suggest-dialog.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Le proposte tratteggiate nell'agenda, in attesa di Aggiungi" src="guide/it/11-suggest-previews.webp" /><img class="dk" loading="lazy" alt="Le proposte tratteggiate nell'agenda, in attesa di Aggiungi" src="guide/it/desk/11-suggest-previews.webp" /></p>
-<p>Se un blocco si sovrappone a un evento del calendario, o viene prima di qualcosa da cui dipende, compare un avviso: toccalo per l'elenco. <em>Sistema</em> lascia scegliere all'app; per una sovrapposizione, <strong>Scegli</strong> mette le due cose una accanto all'altra con <em>Tieni questo</em>, poi chiede dove va l'altra (primo spazio libero, Scelgo io dove, Torna in Da pianificare); un evento di Google resta sempre fisso. <em>Va bene così</em> (o <em>Lasciale sovrapposte</em>) toglie l'avviso solo per quelle due: se lo stesso blocco si sovrappone anche a un'altra cosa, quell'avviso resta; e se poi sposti il blocco, l'avviso torna.</p>
-<p><img class="ph" loading="lazy" alt="L'avviso dei conflitti: Sistema, Scegli, Va bene così" src="guide/it/49-conflicts.webp" /><img class="dk" loading="lazy" alt="L'avviso dei conflitti: Sistema, Scegli, Va bene così" src="guide/it/desk/49-conflicts.webp" /></p>
-<p><img class="ph" loading="lazy" alt="Chi resta alle 10:30? Tieni questo" src="guide/it/48-keep.webp" /><img class="dk" loading="lazy" alt="Chi resta alle 10:30? Tieni questo" src="guide/it/desk/48-keep.webp" /> Un'attività con ⚠ manca di un dettaglio che il planner vorrebbe: <em>Da sistemare</em> nei filtri le elenca, e il percorso Pianifica glielo chiede.</p>
+<p>Nel Giorno ci sono anche le routine del giorno; nel Mese i giorni come quadretti più o meno pieni.</p>
 <h2 id="spostamenti">Spostamenti</h2>
-<p>Dai un luogo a un'attività e l'app aggiunge <strong>Arrivare</strong> prima, col tempo di viaggio da casa (o dal luogo dell'attività precedente quel giorno, se nel frattempo non torni a casa) e il mezzo che hai scelto. <strong>Tornare</strong> dopo è facoltativo. Entrambi sono passaggi dell'attività: li vedi sul blocco, li puoi spuntare, e il blocco cresce intorno all'attività in modo che l'attività stessa resti al suo orario. Ovunque compaia il blocco — Oggi, Planner, Google Calendar — si legge con due ore: <em>parti 11:00 · 11:20–12:20</em>.</p>
-<p>In Impostazioni → Spostamenti → <em>Tratte del viaggio</em> decidi quando ciascuna viene aggiunta: <em>solo se c'è un luogo</em>, <em>per tutte le attività</em> (un'attività senza luogo mostra allora un «?» di 30 minuti, per ricordarti di contare lo spostamento) o <em>mai</em> (la attivi per singola attività). Ogni attività può comunque fare diversamente nella sua parte <em>Luogo</em>, e scegliere il proprio mezzo.</p>
-<p><strong>Le tratte sono attività a sé.</strong> <em>Prima dell'attività (andata)</em> e <em>Dopo l'attività (ritorno)</em> puntano ciascuna a un'attività — all'inizio <em>Arrivare</em> e <em>Tornare</em>. Le modifichi da Impostazioni → Spostamenti: rinominale, o dai loro dei passaggi — ad esempio <em>Preparare la borsa</em> (5 min) e <em>Viaggio</em>. Il passaggio segnato ⚓ (o il primo) riceve il tempo di viaggio dalla mappa; gli altri tengono la loro durata. Puoi anche scegliere una routine qualsiasi per una delle due tratte.</p>
-<p>I tempi di viaggio vengono da servizi di mappe gratuiti. Con una chiave Google Maps nelle Impostazioni si usa Google e i mezzi pubblici funzionano ovunque. Un «?» su un'attività significa che il tempo non è ancora noto: il planner conta 30 minuti finché non lo è, e ⚠ ti avvisa quando un indirizzo non è stato trovato. <em>Parti da dove sono oggi</em> usa la posizione del telefono per il primo spostamento del giorno.</p>
-<h2 id="pasti-lista-della-spesa-e-spese">Pasti, lista della spesa e spese</h2>
-<p>Con Ricette collegato, <em>+ Aggiungi → Pasto</em> mette un pasto in un giorno e ti fa scegliere le ricette; il passaggio di preparazione prende la durata dalle ricette. Quando arriva il momento (o quando spunti il passaggio di <em>controllo</em>) l'app guarda la dispensa: quello che manca va in <strong>lista della spesa</strong>, e una <strong>spesa</strong> viene pianificata prima del pasto.</p>
-<p><strong>Quando qualcosa finisce.</strong> Se un pasto segnato fatto finisce qualcosa nella dispensa (il latte a 0, le uova sotto la soglia), l'app chiede come Ricette: <em>latte: finito · 🛒 Aggiungi 500 ml / No, grazie</em>, con − / + sulla quantità; se sono più cose, <em>Aggiungi tutte</em>. <em>No, grazie</em> non lo chiede più finché il prodotto non torna in dispensa. <em>D'ora in poi aggiungi da solo</em> cambia la scelta. La scelta è una sola per le due app: in Ricette (Impostazioni → Dispensa e promemoria) o qui in Impostazioni → Ricette → <em>Quando qualcosa finisce</em>: <strong>Chiedimi</strong>, <strong>Aggiungi da solo</strong> (va nella lista subito, con <em>Annulla</em>) o <strong>Non fare niente</strong>.</p>
-<p><img class="ph" loading="lazy" alt="La lista della spesa, per reparto, con la barra del carrello" src="guide/it/14-shopping.webp" /><img class="dk" loading="lazy" alt="La lista della spesa, per reparto, con la barra del carrello" src="guide/it/desk/14-shopping.webp" /></p>
-<p><strong>Con Ricette collegato, la lista la tieni in Ricette.</strong> La vista <strong>Spesa</strong> di Impegni la mostra soltanto, come Palestra per gli allenamenti: <em>Da comprare · 5 · da Ricette</em>, per reparto, senza + né spunte. <strong>✎ Modifica in Ricette ↗</strong> apre la lista lì. Sotto ci sono <strong>I giri nel piano</strong> (tocca un giro per aprirlo) e <strong>▶ Pianifica un giro</strong>.</p>
-<p><img class="ph" loading="lazy" alt="Spesa con Ricette: la lista da leggere, i giri nel piano" src="guide/it/57-shop-reader.webp" /><img class="dk" loading="lazy" alt="Spesa con Ricette: la lista da leggere, i giri nel piano" src="guide/it/desk/57-shop-reader.webp" /></p>
-<p><strong>Com'è andata?</strong> Un giro della spesa nel Planner è un blocco come gli altri: aprilo e vedi cosa comprare lì, poi l'Esito.</p>
+<p>Dai un luogo a un'attività e l'app aggiunge <strong>Arrivare</strong> prima, col tempo di viaggio da casa (o dal luogo della cosa prima, se nel frattempo non torni a casa) e il mezzo che hai scelto. <strong>Tornare</strong> dopo è facoltativo. Entrambi sono passaggi dell'attività: il blocco cresce intorno all'attività, che resta al suo orario. Ovunque compaia il blocco (Oggi, Planner, Google Calendar) si legge con due ore: <em>parti 08:33 · 09:00</em>.</p>
+<p>In Impostazioni → Spostamenti → <em>Tratte del viaggio</em> decidi quando ciascuna viene aggiunta: solo se c'è un luogo, per tutte le attività, o mai (la attivi per singola attività). Le tratte sono attività a sé: puoi rinominarle o dar loro dei passaggi (<em>Preparare la borsa</em> 5 min, poi <em>Viaggio</em>); il passaggio segnato ⚓ riceve il tempo di viaggio dalla mappa. <em>Usa la mia posizione</em> parte da dove sei per il primo spostamento del giorno; <em>Ricalcola i tempi</em> li chiede di nuovo.</p>
+<p>I tempi di viaggio vengono da servizi di mappe gratuiti (OpenStreetMap, OSRM e, per i mezzi, VBB); con una chiave Google Maps si usa Google. Un «?» vuol dire che il tempo non è ancora noto: il planner conta 30 minuti finché non lo è, e ⚠ avvisa quando un indirizzo non è stato trovato.</p>
+<h2 id="spesa-e-pasti">Spesa e pasti</h2>
+<p><strong>🛒 Spesa</strong> è la lista della spesa, per reparto. Senza Ricette la lista è di Everyday:</p>
+<p><img class="ph" loading="lazy" alt="La Spesa, per reparto" src="guide/it/14-shopping.webp" /><img class="dk" loading="lazy" alt="La Spesa, per reparto" src="guide/it/desk/14-shopping.webp" /></p>
+
 <ul>
-<li><strong>✓ Preso tutto</strong>: fatto, e tutto quello del giro risulta preso anche in Ricette (con <em>Annulla</em>). Quando metti via la spesa in Ricette, la lista si svuota da sé.</li>
-<li><strong>Mancava qualcosa</strong>: spunta quello che hai preso (va anche in Ricette: è l'unica cosa che Everyday scrive nella lista), poi <strong>↻ Un altro giro per 3 cose</strong> o <em>Va bene così</em>.</li>
-<li><strong>✕ Non ci sono andato</strong>: la lista resta da comprare, e c'è subito <strong>↻ Un altro giro</strong>.</li>
+<li><strong>Aggiungere.</strong> Tocca + e scrivi <em>2 l latte</em>, <em>detersivo piatti</em>, <em>pane (integrale)</em>; <strong>Invio</strong> aggiunge e tiene il foglio aperto, così scrivi tutta la lista di fila. Ogni articolo finisce da solo nel suo reparto, in qualunque lingua lo scrivi.</li>
+<li><strong>⇅ Reparti</strong> sceglie la vista: <em>Reparti</em>, <em>Ricette</em>, <em>Mio ordine</em>, <em>A–Z</em>, <em>Aggiunti di recente</em>, <em>Aggiunti per primi</em>.</li>
+<li><strong>Spuntare.</strong> Spunta un articolo al negozio: va nel carrello in basso (<em>Nel carrello · 3</em>). Tocca il nome per cambiare quantità, unità, reparto, nota e negozi.</li>
+<li><strong>⋯</strong> ha <em>Pianifica la spesa</em> (i giri dei negozi), <em>Condividi la lista</em>, <em>Seleziona</em>, <em>Riordina</em> e <em>Svuota carrello</em>.</li>
 </ul>
-<p><em>Un altro giro</em> propone <strong>✦ Primo momento libero</strong> (con i negozi aperti), <strong>Con la prossima spesa</strong> se ce n'è già una nel piano, o <strong>📅 Scelgo io quando…</strong> (un giro nuovo di cui scegli giorno e ora).</p>
-<p><img class="ph" loading="lazy" alt="Mancava qualcosa: spunta cosa hai preso, poi un altro giro per il resto" src="guide/it/58-trip-esito.webp" /><img class="dk" loading="lazy" alt="Mancava qualcosa: spunta cosa hai preso, poi un altro giro per il resto" src="guide/it/desk/58-trip-esito.webp" /></p>
-<p><strong>Senza Ricette</strong> la lista è di Everyday, e la tieni qui:</p>
-<ul>
-<li><strong>Aggiungere.</strong> Tocca <strong>+</strong> e scrivi <code>2 l latte</code>, <code>detersivo piatti</code> o <code>shampoo</code>; Invio aggiunge ognuno e tiene il foglio aperto, così scrivi tutta la lista di fila. Ogni articolo finisce da solo nel suo reparto — e nello stesso in qualunque lingua lo scrivi (<em>cavolfiore</em>, <em>Blumenkohl</em> e <em>cauliflower</em> vanno tutti in <em>Frutta e verdura</em>). Casa e pulizia e cura della persona hanno reparti propri. Gli articoli che Ricette aggiunge perché qualcosa sta finendo hanno l'etichetta <em>in esaurimento</em>.</li>
-<li><strong>⇅ Vista.</strong> Il pulsante accanto alla ricerca mostra la vista attuale; toccalo per scegliere <em>Reparti</em>, <em>Ricette</em>, <em>Negozi</em>, <em>Mio ordine</em>, <em>A–Z</em>, <em>Aggiunti di recente</em> o <em>Aggiunti per primi</em>, e per filtrare: solo quello che si trova in un negozio, o solo quello in esaurimento. I filtri attivi compaiono come etichette sotto la ricerca; toccane una per toglierla.</li>
-<li><strong>Spuntare.</strong> Spunta un articolo al negozio e lascia il suo gruppo per il <strong>carrello</strong> in basso: <em>Nel carrello · 3</em>. Tocca il numero per vedere cosa c'è dentro; <em>Metti in dispensa</em> mette tutto nella dispensa di Ricette: il cibo come sempre, i prodotti per la casa, la persona e il bambino nel posto che Ricette dà al loro reparto (di solito <em>Casa e pulizia</em> e <em>Bambino</em>).</li>
-<li><strong>Un articolo.</strong> Tocca il nome per cambiare nome, quantità (− / +), unità, reparto, nota e negozi che lo hanno; <em>+ Nuovo negozio</em> ne aggiunge uno lì. Elimina è nella stessa scheda, con <em>Annulla</em>.</li>
-<li><strong>⋯ Altro.</strong> <em>Pianifica la spesa</em> (i giri dei negozi), <em>Condividi la lista</em>, <em>Seleziona</em> (spunta più articoli per dare loro i negozi o eliminarli insieme), <em>Riordina</em> (trascina ⠿ per mettere reparti e articoli nell'ordine del tuo supermercato; <em>Mio ordine</em> ha sempre le maniglie) e <em>Svuota carrello</em>.</li>
-</ul>
-<p><img class="ph" loading="lazy" alt="Il foglio della vista: viste e filtri" src="guide/it/18-shopping-view.webp" /><img class="dk" loading="lazy" alt="Il foglio della vista: viste e filtri" src="guide/it/desk/18-shopping-view.webp" /></p>
+<p><img class="ph" loading="lazy" alt="La vista della Spesa" src="guide/it/18-shopping-view.webp" /><img class="dk" loading="lazy" alt="La vista della Spesa" src="guide/it/desk/18-shopping-view.webp" /></p>
+
 <p><img class="ph" loading="lazy" alt="Il + nella Spesa: Invio aggiunge e il foglio resta aperto" src="guide/it/28-shop-plus.webp" /><img class="dk" loading="lazy" alt="Il + nella Spesa: Invio aggiunge e il foglio resta aperto" src="guide/it/desk/28-shop-plus.webp" /></p>
-<p>I <strong>negozi</strong> (Impostazioni → Negozi) hanno orari di apertura e, se vuoi, un indirizzo. Indica quali negozi hanno un articolo e le spese vengono pianificate quando quei negozi sono aperti, come un solo giro o uno per negozio. Una spesa è un blocco come gli altri; elenca cosa comprare lì, e spuntare gli articoli mentre li compri li segna come comprati anche in Ricette.</p>
+
+<p><strong>Con Ricette collegata</strong> la lista la tieni in Ricette; la Spesa qui la mostra e basta (<em>da Ricette</em>), con <em>Modifica in Ricette ↗</em>, i giri nel piano e <em>▶ Pianifica un giro</em>. Un giro della spesa nel Planner è un blocco come gli altri: elenca cosa comprare lì, e alla fine chiede com'è andata (<em>Preso tutto</em>, <em>Mancava qualcosa</em>, <em>Non ci sono andato</em>), con <em>↻ Un altro giro</em> per quello che manca. I giri vengono pianificati quando i negozi che hanno quegli articoli sono aperti (vedi <a href="#5-spostamenti-e-luoghi">Luoghi salvati</a>).</p>
+<p><strong>I pasti.</strong> Con Ricette collegata, tieni premuto il + → <em>Pasto</em>: scegli il tipo (Colazione, Pranzo, Cena…) e le ricette; il pasto prende la durata dalle ricette. Prima del pasto l'app guarda la dispensa: quello che manca va in lista, e una spesa viene pianificata prima del pasto. Se un pasto finisce qualcosa in dispensa, l'app chiede se aggiungerlo alla lista, come Ricette.</p>
 <h2 id="google-calendar">Google Calendar</h2>
 <p>Una volta configurato, il collegamento funziona nei due sensi:</p>
 <ul>
-<li><strong>I tuoi calendari → Everyday.</strong> Gli appuntamenti dei calendari che importi compaiono nel piano nel loro colore, come tempo occupato attorno a cui il planner lavora. Quelli segnati <em>Disponibile</em> in Google (in grigio lì) dicono <em>libero su Google</em> e il loro tempo resta libero. Qui non si cambiano; un link li apre in Google Calendar.</li>
-<li><strong>Everyday → Google Calendar.</strong> Tutto quello che pianifichi viene scritto in un calendario chiamato <em>Everyday</em>, con un promemoria (quello predefinito da Impostazioni → Avanzate → Google Calendar, o quello dell'attività). Un'attività con uno spostamento è un solo evento che parte quando devi uscire, intitolato <em>Dentista 11:20 · parti 11:00</em>, così il promemoria suona prima che tu debba andare. I tuoi eventi hanno un 📅; quelli di tutto il giorno diventano voci di tutto il giorno. Sposta o elimina un evento Everyday in Google Calendar e il piano lo segue.</li>
+<li><strong>I tuoi calendari → Everyday.</strong> Gli appuntamenti dei calendari che importi compaiono nel piano nel loro colore, come tempo occupato attorno a cui il planner lavora. Quelli segnati <em>Disponibile</em> in Google lasciano il tempo libero. Qui non si cambiano; un link li apre in Google Calendar.</li>
+<li><strong>Everyday → Google Calendar.</strong> Tutto quello che pianifichi viene scritto in un calendario chiamato <em>Everyday</em>, con un promemoria. Un'attività con uno spostamento è un solo evento che parte quando devi uscire (<em>Dentista 09:00 · parti 08:33</em>), così il promemoria suona in tempo. Sposta o elimina un evento Everyday in Google Calendar e il piano lo segue.</li>
 </ul>
-<p><strong>Gli inviti.</strong> Un evento a cui ti ha invitato qualcun altro dice cosa hai risposto: <em>✉ Invito · da rispondere</em>, <em>✉ Forse</em> o <em>✓ Ci vai</em>. Gli eventi che hai creato tu (o senza invitati) non hanno etichetta. Se a un invito non vai:</p>
-<ul>
-<li><strong>Mettendo qualcosa al suo posto.</strong> Mentre metti una cosa (vedi <a href="#scelgo-io-mettere-le-cose-a-mano">Scelgo io</a>), anche gli inviti sono tratteggiati: toccane uno e scegli <strong>Non ci vado · metti qui …</strong>. Se avevi detto sì, un avviso arancione te lo ricorda. <strong>Rispondi No anche su Google</strong> (spento finché non lo spunti) manda il tuo No a chi ti ha invitato alla prossima sincronizzazione. Un solo <em>Annulla</em> rimette tutto com'era.</li>
-<li><strong>Senza mettere niente.</strong> Apri l'invito: dice chi ti ha invitato e la tua risposta, e ha <strong>Non ci vado</strong> (con la stessa casella per Google).</li>
-</ul>
-<p>Un invito a cui non vai resta nel giorno, in grigio e barrato con <em>Non ci vai</em>, e non conta più come tempo occupato: il planner può usarlo, e nell'agenda quel tempo è nello spazio libero. Aprilo per <strong>Ci vado di nuovo</strong> (quello che ha preso il suo posto si sposta al primo orario libero) o <strong>Togli dal giorno</strong> (sparisce da qui, resta su Google Calendar). Se avevi risposto No su Google, la risposta lì resta No: cambiala in Google Calendar.</p>
-<p><img class="ph" loading="lazy" alt="Un invito: Non ci vado · metti qui, e Rispondi No anche su Google" src="guide/it/45-invite.webp" /><img class="dk" loading="lazy" alt="Un invito: Non ci vado · metti qui, e Rispondi No anche su Google" src="guide/it/desk/45-invite.webp" /></p>
-<p><img class="ph" loading="lazy" alt="L'invito resta nel giorno, in grigio: Non ci vai" src="guide/it/47-invite-skipped.webp" /><img class="dk" loading="lazy" alt="L'invito resta nel giorno, in grigio: Non ci vai" src="guide/it/desk/47-invite-skipped.webp" /></p>
-<p>Il collegamento si aggiorna ogni ora e poco dopo ogni modifica al piano; <em>Sincronizza ora con Google</em> lo aggiorna a mano. La sezione in Impostazioni mostra quando è girato l'ultima volta e quanti appuntamenti sono arrivati. <em>Rimuovi i dati del calendario</em> elimina dal repository gli appuntamenti importati — utile se un repository è stato copiato da quello di un'altra persona e mostra il suo calendario.</p>
+<p><strong>Gli inviti.</strong> Un evento a cui ti ha invitato qualcun altro dice cosa hai risposto: <em>✉ Invito · da rispondere</em>, <em>✉ Forse</em> o <em>✓ Ci vai</em>. Se non ci vai, aprilo e tocca <em>Non ci vado</em> (con <em>Rispondi No anche su Google</em>, se vuoi); oppure, mentre metti qualcosa <em>All'ora che dico io</em>, mettila sopra l'invito. Un invito a cui non vai resta nel giorno, in grigio e barrato, e il suo tempo torna libero; aprilo per <em>Ci vado di nuovo</em> o <em>Togli dal giorno</em>.</p>
+<p>Il collegamento si aggiorna ogni ora e poco dopo ogni modifica al piano; <em>Sincronizza ora con Google</em> lo aggiorna a mano. <em>Rimuovi i dati del calendario</em> elimina dal repository gli appuntamenti importati.</p>
 <h2 id="una-settimana-tipo">Una settimana tipo</h2>
-<p><strong>Domenica sera, dieci minuti — da sinistra a destra tra le schede.</strong> Con il + (📅 È un appuntamento) metti dentro tutto quello con una data che hai saputo durante la settimana (<code>Dentista gio 9:00 @…</code>, <code>Cena da Marco sab 20:00</code>); per quelli grossi aggiungi cosa deve succedere prima (<code>+ Da fare prima / dopo</code>). Poi il <strong>+</strong>: svuota la testa, con una durata quando la sai (<code>Chiamare la banca 20m</code>, <code>Dichiarazione dei redditi 2h !2</code>) e un luogo per le cose che succedono da qualche parte. Metti i pasti della settimana nei loro giorni (<em>+ Aggiungi → Pasto</em>) e scegli le ricette. Se c'è la scheda <em>Da pianificare questa settimana</em>, tocca le ore per la palestra e le corse. Poi Planner → <strong>Pianifica</strong> → <em>✦ Suggerimento intelligente</em> → <em>una settimana</em>: rispondi ai due o tre dettagli che chiede, guarda le anteprime, trascina altrove quella o due che vuoi, <em>Aggiungi</em>. Gli appuntamenti c'erano già, quindi niente ci finisce sopra; la spesa è stata messa prima del primo pasto che ne ha bisogno.</p>
-<p><strong>Ogni mattina.</strong> Apri l'app: Oggi mostra la prossima mossa con l'ora di partenza (per un evento dice anche quanto è pronto), la lista della giornata, e quello che è scivolato da ieri già rimesso nel piano (Annulla se non sei d'accordo). Google Calendar ti avvisa prima di ogni blocco. <em>Urgenti</em> mostra cosa aspetta una decisione — un tocco lo mette in oggi. Se la giornata sembra troppo piena, apri il Planner e sposta qualcosa a domani. Un invito a cui non vai più? Mettici sopra quello che devi fare, con <em>Non ci vado</em>.</p>
-<p><strong>Durante il giorno.</strong> Tocca <em>▶ Inizia ora</em> quando cominci una cosa, e <em>Fine</em> sulla barra quando hai finito; oppure spunta i blocchi man mano che finisci (per quelli lunghi, spunta i passaggi). Una riunione finita prima? La riga del tempo libero in Oggi dice quanto hai e cosa ci sta. È saltata fuori una cosa nuova? Tocca <strong>+</strong>: <code>chiamare Marco domani 15m</code>, oppure tocca <em>Evento</em> per <code>Concerto 20 mag 21:00</code>. Fai la spesa dalla scheda Spesa, spuntando gli articoli mentre finiscono nel carrello.</p>
-<p><strong>Sera.</strong> Quello che non hai fatto resta aperto: domattina è di nuovo nel piano, e il prossimo <em>Pianifica</em> riprende il resto. Le attività in ritardo stanno in cima a <em>Urgenti</em> e a <em>Da pianificare</em>, così non si perdono.</p>
-<p><strong>Ogni tanto.</strong> Le cose ricorrenti (palestra lunedì e mercoledì alle 19:00, pulizie settimanali) si impostano una volta e compaiono da sole; per quelle la cui ora cambia, <em>La scelgo ogni settimana</em> le porta nella scheda della domenica. Routine le mostra tutte per settimana, con le pause per le vacanze. Impostazioni → La mia giornata è dove regoli le ore della giornata, il limite giornaliero e il respiro dopo le attività quando i piani sembrano troppo stretti o troppo larghi.</p>
+<p><strong>Domenica sera, dieci minuti.</strong> Con il + metti dentro gli appuntamenti che hai saputo durante la settimana (📅 <em>È un appuntamento</em>: <em>Dentista gio 9:00</em>, <em>Cena da Marco sab 20:00</em>), e per quelli grossi le cose da fare prima. Poi svuota la testa: tutto quello che c'è da fare, con una durata quando la sai (<em>Chiamare la banca 20m</em>, <em>Dichiarazione dei redditi 2h</em>). Se Oggi propone <em>Routine da fissare</em>, scegli le ore per la corsa e la lavatrice. Poi Planner → <em>Settimana</em> → <strong>✦ Pianifica</strong> → <em>Automatico</em> → <em>Giornata leggera</em>: guarda le proposte, togli quella o due che non vuoi, <strong>Aggiungi</strong>.</p>
+<p><strong>Ogni mattina.</strong> Apri l'app: Oggi mostra la prossima mossa con l'ora di partenza, il resto della giornata, e quello che è scivolato da ieri già rimesso nel piano (<em>Annulla</em> se non sei d'accordo). Se la giornata sembra troppo piena, apri il Planner e sposta qualcosa a domani.</p>
+<p><strong>Durante il giorno.</strong> Tocca ▶ <em>Inizia</em> quando cominci una cosa, o spunta i blocchi man mano che finisci. Una riunione finita prima? <em>Spazi liberi</em> in Oggi dice quanto hai e cosa ci sta. È saltata fuori una cosa nuova? Tocca +.</p>
+<p><strong>Sera e fine settimana.</strong> Quello che non hai fatto resta aperto e torna nel piano. Ogni tanto apri il Resoconto per vedere dove va il tempo, e Impegni → <em>Fatte</em> → <em>Archivia tutte</em> per tenere l'app leggera.</p>
 <h2 id="su-un-computer">Su un computer</h2>
-<p>Su uno schermo largo (dai 1100 pixel in su) l'app usa i lati. A sinistra c'è una <strong>barra</strong> con le quattro schede, sotto Impegni le sue viste con quante cose ci sono (e il numero da pianificare su Overview), e i giorni di questa settimana con quanto sono pieni: tocca un giorno per aprirlo nel Planner. Le schede in fondo e le schede delle viste in cima non servono più e spariscono.</p>
-<p>A destra c'è un <strong>pannello</strong>. In Impegni, toccare una riga la apre lì invece che in un foglio sopra la lista: gruppo, quando e durata a un tocco, i dettagli principali, <em>Pianifica…</em>, <em>Fatto</em> e <em>Tutti i dettagli</em> per l'editor completo. Nel Planner mostra sempre <em>Scelgo io</em> (la ricerca e le schede Da pianificare, Routine, Nel piano, Tutte): scegli una cosa e nell'agenda si accende il tempo libero dove ci sta (<em>mettila qui</em>); toccalo e va lì, oppure trascina la cosa dove vuoi. <em>Pianifica…</em> nel pannello di Impegni porta allo stesso punto. In Oggi il pannello dice cosa aspetta: quello da pianificare e i prossimi eventi.</p>
+<p>Su uno schermo largo (dai 1100 pixel in su) l'app usa i lati. A sinistra c'è la barra con le quattro schede e i giorni di questa settimana con quanto sono pieni. A destra c'è un pannello, che si allarga trascinandone il bordo: in <strong>Oggi</strong> dice cosa aspetta (quanto c'è da pianificare e i prossimi eventi); in <strong>Impegni</strong> apre la riga che tocchi; nel <strong>Planner</strong> ha <strong>Pianifica</strong>, gli <strong>Avvisi</strong> (conflitti e cose rimaste indietro, ognuno con il suo rimedio) e le cose da pianificare in riquadri, da trascinare nell'agenda.</p>
 <p>Su un telefono, o con la finestra stretta, tutto resta com'è.</p>
-<p><img loading="lazy" class="wide" alt="Su un computer: la barra a sinistra, la lista, la riga aperta nel pannello" src="guide/it/39-wide.webp" /></p>
-<p><img loading="lazy" class="wide" alt="Il Planner: scegli a destra, si accende il tempo libero dove ci sta" src="guide/it/40-wide-plan.webp" /></p>
+<p><img loading="lazy" class="wide" alt="Su un computer: la barra a sinistra, la lista, la riga aperta" src="guide/it/39-wide.webp" /></p>
+
+<p><img loading="lazy" class="wide" alt="Il Planner su un computer: l&#x27;agenda, e a destra Pianifica, gli avvisi e le cose da pianificare" src="guide/it/40-wide-plan.webp" /></p>
+
 <h2 id="consigli-e-problemi-comuni">Consigli e problemi comuni</h2>
 <table>
 <thead>
@@ -417,7 +399,7 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 <tbody>
 <tr>
 <td>L'etichetta dice <em>Offline</em> o mostra un errore</td>
-<td>Controlla la connessione, poi <em>Sincronizza ora</em> sulla scheda in cima alle Impostazioni. Un token scaduto o senza più accesso mostra lì un errore; creane uno nuovo.</td>
+<td>Controlla la connessione, poi <em>Sincronizza ora</em> in cima alle Impostazioni. Un token scaduto o senza più accesso mostra lì un errore; creane uno nuovo.</td>
 </tr>
 <tr>
 <td>Due dispositivi mostrano cose diverse</td>
@@ -425,43 +407,43 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 </tr>
 <tr>
 <td>L'app sembra vecchia</td>
-<td>Le nuove versioni arrivano da sole; una barra propone di ricaricare quando ne arriva una mentre l'app è aperta. In fondo alle Impostazioni vedi la versione.</td>
+<td>Le nuove versioni arrivano da sole; una barra propone di aggiornare. In fondo alle Impostazioni vedi la versione.</td>
 </tr>
 <tr>
 <td>Su un dispositivo compaiono i dati di un'altra persona</td>
-<td>Impostazioni → Avanzate → <em>I tuoi dati</em> → <em>Svuota questo dispositivo</em>, dopo aver controllato che il repository indicato sia quello giusto. Se è il repository stesso a essere stato copiato da un altro, elimina prima i suoi file su GitHub (per il calendario: Impostazioni → Avanzate → Google Calendar → <em>Rimuovi i dati del calendario</em>).</td>
+<td>Impostazioni → Avanzate → <em>I tuoi dati</em> → <em>Svuota questo dispositivo</em>, dopo aver controllato che il repository indicato sia quello giusto.</td>
 </tr>
 <tr>
-<td>Cerco Importa, o il menu completo per aggiungere</td>
-<td>Tieni premuto il <strong>+</strong> (clic destro dal computer).</td>
+<td>Cerco <em>Importa</em>, <em>Appuntamento</em> o <em>Pasto</em></td>
+<td>Tieni premuto il + (clic destro dal computer).</td>
 </tr>
 <tr>
 <td>Un'attività mostra ⚠</td>
-<td>Aprila: si apre sul dettaglio mancante (durata, luogo, indirizzo di casa nelle Impostazioni, o un tempo di viaggio ancora in ricerca).</td>
+<td>Le manca un dettaglio che il planner vorrebbe (durata, luogo, l'indirizzo di casa, o un tempo di viaggio ancora in ricerca): aprila.</td>
 </tr>
 <tr>
 <td>Tempi di viaggio mancanti o sbagliati</td>
-<td>Impostazioni → Spostamenti: controlla indirizzo di casa, mezzo e <em>Ricalcola i tempi</em>. Un indirizzo si trova se ha via, numero e città.</td>
+<td>Impostazioni → Spostamenti: controlla indirizzo di casa e mezzo, poi <em>Ricalcola i tempi</em>. Un indirizzo si trova se ha via, numero e città.</td>
 </tr>
 <tr>
 <td>Il piano è sempre troppo pieno</td>
-<td>Impostazioni → La mia giornata: abbassa <em>Pianifica al massimo</em>, restringi le ore dei suggerimenti, aggiungi respiro dopo le attività.</td>
+<td>Impostazioni → La mia giornata: abbassa il limite giornaliero, restringi le ore, aggiungi respiro dopo le attività. Oppure usa <em>Giornata leggera</em> in Pianifica.</td>
 </tr>
 <tr>
 <td>Una routine dura di più in certi giorni</td>
-<td>Cambia la durata su un blocco di quel giorno e scegli <em>Tutti i …</em>; o accendi <em>Durata diversa in certi giorni</em> nella routine. Con <em>Apprendimento intelligente</em> acceso l'app te lo propone da sola.</td>
+<td>Cambia la durata su un blocco di quel giorno e scegli <em>Tutti i …</em>; o accendi <em>Durata diversa in certi giorni</em> nella routine.</td>
 </tr>
 <tr>
 <td>Non riesco a mettere niente al posto di un evento</td>
 <td>Gli eventi creati da te in Google restano fissi: spostali in Google Calendar. Gli inviti si possono prendere con <em>Non ci vado</em>.</td>
 </tr>
 <tr>
-<td>Un evento è nel giorno sbagliato</td>
-<td>Toccalo nel Planner e cambia la data: il suo blocco e tutte le attività legate si spostano con lui. Nella vista Giorno puoi anche trascinare il blocco.</td>
+<td>La lista Da fare è troppo lunga</td>
+<td>Impegni → <em>Fatte</em> → <em>Archivia tutte</em>; o una vista nuova con i filtri che ti servono.</td>
 </tr>
 <tr>
 <td>Voglio i miei dati</td>
-<td>Impostazioni → Avanzate → <em>I tuoi dati</em> → <em>Scarica backup (JSON)</em> dà un unico file con tutto; il tuo repository su GitHub contiene gli stessi file.</td>
+<td>Impostazioni → Avanzate → <em>I tuoi dati</em> → <em>Scarica backup (JSON)</em>; il tuo repository su GitHub contiene gli stessi file.</td>
 </tr>
 </tbody>
 </table></main><script>
