@@ -265,7 +265,7 @@ function sheetAction(a, b) {
   else if (a === 'row') P.rows[b] = !P.rows[b];
   else if (a === 'type') {
     P.appt = b === 'appt'; P.save = b === 'rec'; if (P.save) P.rep = false;
-    if (P.appt) { when(); P.rep = false; P.wt = 'day'; if (!P.dsel.length) { P.dsel = [P.date >= today() ? P.date : today()]; P.dselAuto = true; } P.det = true; P.rows.when = true; P.rows.time = true; P.cv = monthOf(P.dsel[0]); }
+    if (P.appt) { when(); P.rep = false; P.wt = 'day'; if (!P.dsel.length) { P.dsel = [P.date >= today() ? P.date : today()]; P.dselAuto = true; } P.cv = monthOf(P.dsel[0]); }
   }
   else if (a === 'wt') { when(); P.wt = b; if (b !== 'day' && !P.rep) { P.start = null; P.end = null; P.perDay = false; } if (b === 'day') P.cv = monthOf(P.dsel[0] || today()); }
   else if (a === 'entro') { when(); P.entro = b; if (b === 'd' && !P.eDate) P.eDate = addDays(today(), 7); }
@@ -1014,7 +1014,7 @@ export function openPlus({ text = '', cat = null, save = false, appt = false, da
   if (save) P.save = true;
   if (date) P.date = date;
   if (forToday) Object.assign(P, { wt: 'day', dsel: [today()], whenUI: true, touched: { ...P.touched, when: true } }); // (v94) «＋ Per oggi…»: Quando = today
-  if (appt) Object.assign(P, { appt: true, wt: 'day', dsel: [date || today()], dselAuto: !date, det: true, rows: { when: true, time: true }, whenUI: true, touched: { ...P.touched, when: true } }); // (v83) an appointment: the + as Appuntamento
+  if (appt) Object.assign(P, { appt: true, wt: 'day', dsel: [date || today()], dselAuto: !date, whenUI: true, touched: { ...P.touched, when: true } }); // (v83) an appointment: the + as Appuntamento
   P.cv = monthOf(P.dsel[0] || P.date || today());
   draw('#pl-name');
 }
