@@ -11,7 +11,7 @@ import { autoHoursFor, warnConflicts } from './planning.js';
 import { WINDOWS } from './smart.js';
 import { get, live, upsert } from './store.js';
 import { changed } from './shell.js';
-import { dayShort, openModal } from './widgets.js';
+import { dateBox, dayShort, openModal } from './widgets.js';
 import { openWhen, usesWhen } from './when.js';
 
 export const PARTS = ['morning', 'afternoon', 'evening'];
@@ -160,7 +160,7 @@ export function openWeekGrid(task, { block = null, onClose = () => {}, grid = fa
       <div class="pills wg-end">${[['always', 'endAlways'], ['weeks', 'endWeeks'], ['times', 'endTimes'], ['until', 'endUntil']].map(([k, l]) => `<button class="mchip${endSt.end === k ? ' set' : ''}" value="end~${k}" formnovalidate aria-pressed="${endSt.end === k}">${esc(t(l))}</button>`).join('')}</div>
       ${endSt.end === 'weeks' ? `<label class="wg-endn">${esc(t('forN'))} <input name="endWeeks" type="number" min="1" max="104" value="${endSt.weeks}"> ${esc(t('endWeeksN'))}</label>` : ''}
       ${endSt.end === 'times' ? `<label class="wg-endn">${esc(t('forN'))} <input name="endTimes" type="number" min="1" max="500" value="${endSt.times}"> ${esc(t('endTimesN'))}</label>` : ''}
-      ${endSt.end === 'until' ? `<label class="wg-endn">${esc(t('untilLbl'))} <input name="endUntil" type="date" value="${esc(endSt.until)}"></label>` : ''}
+      ${endSt.end === 'until' ? `<label class="wg-endn">${esc(t('untilLbl'))} ${dateBox(`<input name="endUntil" type="date" value="${esc(endSt.until)}">`, endSt.until)}</label>` : ''}
       <p class="hint wg-endsum">${esc(endSum())}</p>`}
       <button class="linkish wg-more" value="more" formnovalidate>${esc(t('wgMore'))}</button>`}
       ${picked}

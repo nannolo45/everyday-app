@@ -30,24 +30,41 @@ const mark = (d) => { const m = dayLoad(d); return m >= limit() ? '<i class="f">
 // ---------- the calendars ----------
 function weekdays() { const mon = mondayOf(today()); return Array.from({ length:7 }, (_, i) => fmtDay(addDays(mon, i), { weekday:'narrow' })); }
 function weeksOf(view) { const out = []; let w = mondayOf(firstOf(view)); for (let i = 0; i < 6; i++) { out.push(w); w = addDays(w, 7); } return out; }
-function head(label, a = '') { return `<div class="dp-h"><button type="button" class="dp-nav" data-dpnav="-1" aria-label="${esc(t('previous'))}">‹</button><b>${esc(label)}</b><button type="button" class="dp-nav" data-dpnav="1" aria-label="${esc(t('next'))}">›</button>${a}</div>`; }
+// (v129) One calendar for the whole app: the same month (week numbers, a line under busy days, yellow when full) in
+// the date fields' popover and inline in the + sheet. Tapping the month's name shows the months of the year
+// (with their load); a month brings back its days. `act(kind, value)` gives a button its attributes:
+// d (a day), nav (±1 month), ynav (±1 year), mp (months ⇄ days), m (a month, YYYY-MM).
+export function calHtml({ view, isSel = () => false, min = '', off = null, act, months = false, pickMonths = true }) {
+  const btn = (kind, val, cls, inner, extra = '') => `<button class="${cls}" ${act(kind, val)} ${extra}>${inner}</button>`;
+  if (months) {
+    const y = Number(view.slice(0, 4)); const per = {};
+    for (const b of live('blocks')) { if (!b.date || b.date.slice(0, 4) !== String(y) || b.outcome) continue; const k = b.date.slice(0, 7); per[k] = (per[k] || 0) + (b.minutes || 0); }
+    const lim = limit() * 22; const tm = today().slice(0, 7);
+    const title = pickMonths ? btn('mp', '', 'dp-tb', `${esc(String(y))} <span aria-hidden="true">▴</span>`, `aria-label="${esc(t('dp_days'))}"`) : `<b>${esc(String(y))}</b>`;
+    return `<div class="dp-h">${btn('ynav', -1, 'dp-nav', '‹', `aria-label="${esc(t('previous'))}"`)}${title}${btn('ynav', 1, 'dp-nav', '›', `aria-label="${esc(t('next'))}"`)}</div><div class="dp-mg">${Array.from({ length:12 }, (_, i) => { const k = `${y}-${String(i + 1).padStart(2, '0')}`; const m = per[k] || 0;
+      return btn('m', k, `${isSel(`${k}-01`, 'month') ? 's' : ''}${k === tm ? ' t' : ''}`, `<b>${esc(fmtDay(`${k}-01`, { month:'short' }))}</b><em class="${m >= lim ? 'f' : ''}"><u style="width:${Math.min(100, (m / lim) * 100)}%"></u></em><small>${m ? esc(fmtDur(m)) : ''}</small>`, min && `${k}-31` < min ? 'disabled' : ''); }).join('')}</div>`;
+  }
+  const td = today(); const mo = view.slice(0, 7);
+  const label = fmtDay(view, { month:'long', year:'numeric' });
+  const title = pickMonths ? btn('mp', '', 'dp-tb', `${esc(label)} <span aria-hidden="true">▾</span>`, `aria-label="${esc(t('dp_months'))}"`) : `<b>${esc(label)}</b>`;
+  return `<div class="dp-h">${btn('nav', -1, 'dp-nav', '‹', `aria-label="${esc(t('previous'))}"`)}${title}${btn('nav', 1, 'dp-nav', '›', `aria-label="${esc(t('next'))}"`)}</div><div class="dp-g"><span class="dp-wd"></span>${weekdays().map((w) => `<span class="dp-wd">${esc(w)}</span>`).join('')}${weeksOf(view).map((w) => `<span class="dp-wn">${isoWeekOf(w)}</span>${Array.from({ length:7 }, (_, i) => { const d = addDays(w, i); const no = (min && d < min) || off?.(d);
+    return `<button class="dp-d${d.slice(0, 7) !== mo ? ' o' : ''}${d === td ? ' t' : ''}${isSel(d) ? ' s' : ''}" ${no ? 'disabled' : act('d', d)} aria-pressed="${isSel(d)}" title="${esc(dayLoad(d) ? fmtDur(dayLoad(d)) : '')}">${parseDate(d).getDate()}${mark(d)}</button>`; }).join('')}`).join('')}</div>`;
+}
+export const calShift = (view, k) => shiftMonth(view, k);
+export const calYear = (view, k) => `${Number(view.slice(0, 4)) + k}${view.slice(4, 7)}-01`;
+export const calClear = () => loadCache.clear();
+const popAct = (kind, val) => 'type="button" ' + (kind === 'd' ? `data-dpd="${val}"` : kind === 'nav' ? `data-dpnav="${val}"` : kind === 'ynav' ? `data-dpynav="${val}"` : kind === 'mp' ? 'data-dpmp="1"' : P?.mode === 'month' ? `data-dpd="${val}-01"` : `data-dpm="${val}"`);
 function dayCal(P) {
-  const td = today(); const mo = P.view.slice(0, 7);
-  return `${head(fmtDay(P.view, { month:'long', year:'numeric' }))}<div class="dp-g"><span class="dp-wd"></span>${weekdays().map((w) => `<span class="dp-wd">${esc(w)}</span>`).join('')}${weeksOf(P.view).map((w) => `<span class="dp-wn">${isoWeekOf(w)}</span>${Array.from({ length:7 }, (_, i) => { const d = addDays(w, i); const off = P.min && d < P.min;
-    return `<button type="button" class="dp-d${d.slice(0, 7) !== mo ? ' o' : ''}${d === td ? ' t' : ''}${d === P.sel ? ' s' : ''}" ${off ? 'disabled' : `data-dpd="${d}"`} title="${esc(dayLoad(d) ? fmtDur(dayLoad(d)) : '')}">${parseDate(d).getDate()}${mark(d)}</button>`; }).join('')}`).join('')}</div>`;
+  return calHtml({ view: P.view, isSel: (d, k) => (k === 'month' ? P.sel?.slice(0, 7) === d.slice(0, 7) : d === P.sel), min: P.min, act: popAct, months: P.sub === 'months' });
 }
 function weekCal(P) {
   const td = today(); const mo = P.view.slice(0, 7); const lim = limit() * 5;
-  return `${head(fmtDay(P.view, { month:'long', year:'numeric' }))}<div class="dp-g wk"><span class="dp-wd"></span>${weekdays().map((w) => `<span class="dp-wd">${esc(w)}</span>`).join('')}<span class="dp-wd"></span></div>
+  return `<div class="dp-h"><button type="button" class="dp-nav" data-dpnav="-1" aria-label="${esc(t('previous'))}">‹</button><b>${esc(fmtDay(P.view, { month:'long', year:'numeric' }))}</b><button type="button" class="dp-nav" data-dpnav="1" aria-label="${esc(t('next'))}">›</button></div><div class="dp-g wk"><span class="dp-wd"></span>${weekdays().map((w) => `<span class="dp-wd">${esc(w)}</span>`).join('')}<span class="dp-wd"></span></div>
     ${weeksOf(P.view).map((w) => { const m = Array.from({ length:7 }, (_, i) => dayLoad(addDays(w, i))).reduce((a, b) => a + b, 0);
       return `<button type="button" class="dp-row${w === P.sel ? ' s' : ''}" data-dpd="${w}"><span class="dp-wn">${isoWeekOf(w)}</span>${Array.from({ length:7 }, (_, i) => { const d = addDays(w, i); return `<span class="${d.slice(0, 7) !== mo ? 'o' : ''}${d === td ? ' t' : ''}">${parseDate(d).getDate()}${mark(d)}</span>`; }).join('')}<em class="${m >= lim ? 'f' : ''}" style="--w:${Math.min(100, (m / lim) * 100)}%">${m ? esc(fmtDur(m)) : '–'}</em></button>`; }).join('')}`;
 }
 function monthCal(P) {
-  const y = Number(P.view.slice(0, 4)); const per = {};
-  for (const b of live('blocks')) { if (!b.date || b.date.slice(0, 4) !== String(y) || b.outcome) continue; const k = b.date.slice(0, 7); per[k] = (per[k] || 0) + (b.minutes || 0); }
-  const lim = limit() * 22; const tm = today().slice(0, 7);
-  return `${head(String(y))}<div class="dp-mg">${Array.from({ length:12 }, (_, i) => { const k = `${y}-${String(i + 1).padStart(2, '0')}`; const m = per[k] || 0;
-    return `<button type="button" class="${P.sel?.slice(0, 7) === k ? 's' : ''}${k === tm ? ' t' : ''}" data-dpd="${k}-01"><b>${esc(fmtDay(`${k}-01`, { month:'short' }))}</b><em class="${m >= lim ? 'f' : ''}"><u style="width:${Math.min(100, (m / lim) * 100)}%"></u></em><small>${m ? esc(fmtDur(m)) : ''}</small></button>`; }).join('')}</div>`;
+  return calHtml({ view: P.view, isSel: (d) => P.sel?.slice(0, 7) === d.slice(0, 7), act: popAct, months: true, pickMonths: false });
 }
 function isoWeekOf(date) {
   const d = parseDate(date); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const w1 = new Date(d.getFullYear(), 0, 4);
@@ -60,7 +77,7 @@ export const calOpen = () => Boolean(P);
 export function closeCal() { if (!P) return; P.el.remove(); P.anchor?.classList.remove('dp-open'); const done = P.onClose; P = null; done?.(); }
 export function openCal(anchor, { mode = 'day', sel = today(), min = '', onPick, onClose, none = false, center = false } = {}) {
   closeCal(); loadCache.clear();
-  const el = document.createElement('div'); el.className = `dp-pop dp-${mode}`; el.setAttribute('role', 'dialog');
+  const el = document.createElement('div'); el.className = `dp-pop dp-cal dp-${mode}`; el.setAttribute('role', 'dialog');
   (anchor.closest('dialog') || document.body).appendChild(el);
   if (mode === 'week' && sel) sel = mondayOf(sel);
   P = { el, anchor, mode, view:mode === 'month' ? `${(sel || today()).slice(0, 4)}-01-01` : firstOf(sel || today()), sel, min, onPick, onClose, none, center };
@@ -96,6 +113,9 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); e.stopPropagation();
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.dpnav) { const k = Number(b.dataset.dpnav); P.view = P.mode === 'month' ? `${Number(P.view.slice(0, 4)) + k}-01-01` : shiftMonth(P.view, k); drawCal(); return; }
+  if (b.dataset.dpynav) { P.view = calYear(P.view, Number(b.dataset.dpynav)); drawCal(); return; }
+  if (b.dataset.dpmp) { P.sub = P.sub === 'months' ? null : 'months'; drawCal(); return; }
+  if (b.dataset.dpm) { P.view = `${b.dataset.dpm}-01`; P.sub = null; drawCal(); return; }
   if (b.dataset.dpnone) { const f = P.onPick; closeCal(); f?.(''); return; }
   if (b.dataset.dpd) pick(b.dataset.dpd);
 }, true);

@@ -13,7 +13,7 @@ import { changed } from './shell.js';
 import { get, live, remove, upsert } from './store.js';
 import { ricetteConfigured } from './sync.js';
 import { weekStart } from './views/planner.js';
-import { dayShort, openModal, repeatText } from './widgets.js';
+import { dateBox, dayShort, dpText, openModal, repeatText } from './widgets.js';
 import { dayDiffs, openPlanSaved, openTask } from './editors.js';
 import { isPalestra, PALESTRA_APP } from './palestra.js';
 
@@ -224,8 +224,8 @@ function openPeriod(x) {
   openModal(`
     <h2>${esc(t('rtPeriod'))} · ${esc(x.title)}</h2>
     <div class="row tight">
-      <label>${esc(t('rtStart'))}<input type="date" name="from" value="${esc(x.seriesFrom || x.due || today())}"></label>
-      <label>${esc(t('repeatUntil'))}<input type="date" name="until" value="${esc(x.repeatUntil || '')}"></label>
+      <label>${esc(t('rtStart'))}${dateBox(`<input type="date" name="from" value="${esc(x.seriesFrom || x.due || today())}">`, x.seriesFrom || x.due || today())}</label>
+      <label>${esc(t('repeatUntil'))}${dateBox(`<input type="date" name="until" value="${esc(x.repeatUntil || '')}">`, x.repeatUntil || '')}</label>
     </div>
     <div class="button-row"><button class="btn primary" value="ok">${esc(t('save'))}</button><button class="btn ghost" value="back" formnovalidate>${esc(t('cancel'))}</button></div>`, (form, action) => {
     if (action !== 'ok') { setTimeout(() => openRoutine(x.id), 0); return; }
@@ -245,8 +245,8 @@ function openPause(x) {
     <h2>${esc(t('rtPauseTitle', x.title))}</h2>
     ${list.length ? `<ul class="list">${list.map((q, i) => `<li class="pad rt-prow"><span>${esc(q.to ? t('rtFromTo', relDay(q.from), relDay(q.to)) : t('rtFromOn', relDay(q.from)))}</span><button class="btn small ghost" value="del:${i}" formnovalidate>${esc(t('rtPauseRemove'))}</button></li>`).join('')}</ul>` : ''}
     <div class="row tight">
-      <label>${esc(t('rtStart'))}<input type="date" name="from" value="${td}"></label>
-      <label>${esc(t('repeatUntil'))}<input type="date" name="to" value=""></label>
+      <label>${esc(t('rtStart'))}${dateBox(`<input type="date" name="from" value="${td}">`, td)}</label>
+      <label>${esc(t('repeatUntil'))}${dateBox(`<input type="date" name="to" value="">`, '')}</label>
     </div>
     <div class="occ-chips">${[1, 2, 4].map((n) => `<button class="occ-chip" value="weeks:${n}" formnovalidate>${esc(t('rtWeeksN', n))}</button>`).join('')}</div>
     <p class="hint">${esc(t('rtPauseHint'))}</p>
@@ -258,7 +258,7 @@ function openPause(x) {
       const nu = upsert('tasks', { ...x, pauses: all.filter((p) => p !== q) });
       ensureSeries(nu); changed(); e.preventDefault(); openPause(nu); return;
     }
-    if (action.startsWith('weeks:')) { const f = form.from.value || td; form.to.value = addDays(f, 7 * Number(action.slice(6)) - 1); e.preventDefault(); return; }
+    if (action.startsWith('weeks:')) { const f = form.from.value || td; form.to.value = addDays(f, 7 * Number(action.slice(6)) - 1); { const vis = form.to.parentElement?.querySelector('.dp-in'); if (vis) { vis.value = dpText(form.to.value); vis.parentElement.classList.remove('empty'); } } e.preventDefault(); return; }
     const from = form.from.value || td; const to = form.to.value && form.to.value >= from ? form.to.value : null;
     const nu = upsert('tasks', { ...x, pauses: [...all.filter((p) => !p.to || p.to >= addDays(td, -365)), { from, to }] });
     removeOpenBlocks(nu, from, to || undefined);
