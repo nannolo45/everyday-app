@@ -82,6 +82,11 @@ modal.addEventListener('change', (e) => {
   const row = e.target.closest?.('.win-row');
   if (row && e.target.dataset && 'dpv' in e.target.dataset) row.querySelector('.days.mini')?.classList.toggle('off', Boolean(e.target.value));
 });
+// (v128) names start with a capital letter: the keyboard does it (autocapitalize), and this catches the first
+// letter typed when it doesn't. Only that first letter: a lower case put back by hand afterwards stays.
+const capFirst = (el) => { const v = el.value; const i = v.search(/\S/); if (i < 0 || v.slice(i).length > 1) return false; const c = v[i].toLocaleUpperCase(); if (c === v[i]) return false; el.value = v.slice(0, i) + c + v.slice(i + 1); el.setSelectionRange?.(el.value.length, el.value.length); return true; };
+document.addEventListener('input', (e) => { const el = e.target; if (el?.dataset && 'cap' in el.dataset && !e.isComposing && e.inputType?.startsWith('insert')) capFirst(el); }, true);
+document.addEventListener('compositionend', (e) => { const el = e.target; if (el?.dataset && 'cap' in el.dataset && capFirst(el)) el.dispatchEvent(new Event('input', { bubbles: true })); }, true);
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.classList?.contains('time24')) return;

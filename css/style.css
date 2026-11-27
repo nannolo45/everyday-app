@@ -1861,6 +1861,12 @@ body.is-wide #view > :last-child { margin-bottom: 0; }
 .pl-tog i { flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--line); position: relative; }
 .pl-tog i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
 .pl-tog.on i { background: var(--accent); } .pl-tog.on i::after { left: 19px; }
+/* (v128) «È un appuntamento» and «Aggiungi a ricorrenti»: two switches in one group, right under the name */
+.pl-togs { display: grid; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.pl-togs .pl-tog { border: 0; border-radius: 0; background: none; }
+.pl-togs .pl-tog + .pl-tog { border-top: 1px solid var(--line); }
+.pl-recic { display: inline-block; width: 1.3em; text-align: center; font-weight: 700; color: var(--accent); }
+
 .pl-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 42px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-pill span { font-size: .75rem; opacity: .7; }

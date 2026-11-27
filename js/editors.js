@@ -46,7 +46,7 @@ export function openEventTaskAdd(ev, { back = false } = {}) {
   openModal(`
     <h2>✓ ${esc(t('addEventTask'))}</h2>
     <p class="hint">📅 ${esc(ev.title)}${d ? ` · ${esc(relDay(d))}` : ''}</p>
-    <label>${esc(t('title'))}<input name="title" required autocomplete="off" placeholder="${esc(t('eventTaskPh'))}"></label>
+    <label>${esc(t('title'))}<input name="title" required autocomplete="off" autocapitalize="sentences" data-cap placeholder="${esc(t('eventTaskPh'))}"></label>
     <div class="offset-row">
       <input name="evDays" type="number" min="0" max="365" step="1" value="1" aria-label="${esc(t('offsetDays'))}">
       <select name="evUnit"><option value="days">${esc(t('daysUnit'))}</option><option value="weeks">${esc(t('weeksUnit'))}</option></select>
@@ -389,7 +389,7 @@ export function openQuickTask({ saved = false, kind = saved ? 'saved' : 'todo', 
     ${vw ? `<h2 class="quick-where">${esc(t('addToView', viewName(vw)))}</h2>` : ''}
     <div class="kind-chips" role="group" aria-label="${esc(t('addMenuFab'))}">${(vw ? ['todo', 'saved', 'shop'] : ['todo', 'event', 'saved', 'meal', 'shop']).map(chip).join('')}</div>
     ${app}
-    <input id="quick-q" class="quick-q" name="q" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" aria-label="${esc(t(`kind_${kind}`))}" value="${esc(text)}">
+    <input id="quick-q" class="quick-q" name="q" autocomplete="off" autocapitalize="sentences" data-cap enterkeyhint="done" placeholder="${esc(ph)}" aria-label="${esc(t(`kind_${kind}`))}" value="${esc(text)}">
     <div class="quick-chips" id="quick-chips"></div>
     ${isTask && !classic() ? '<p class="qw-sum quick-rhythm" id="quick-rhythm" hidden></p>' : ''}
     ${isTask && !classic() ? `<div class="quick-pick"><button type="button" class="mchip" data-qp="cat">● ${esc(t('mGroup'))}</button><button type="button" class="mchip" data-qp="len">⏱ ${esc(t('mLen'))}</button></div><div class="quick-pop" id="quick-pop" hidden></div>` : ''}
@@ -1517,7 +1517,7 @@ export function openTask(task, draft = null, opts = {}) {
     ${x.check === 'ingredients' ? `${hint('checkStepHint')}` : ''}
     ${x.travelRole ? `<p class="hint">${esc(t('legTaskHint', t(x.travelRole === 'there' ? 'getThere' : 'comeBack')))}</p>` : ''}
     ${palestraNote(x)}
-    <label>${esc(t('title'))}<input name="title" required value="${esc(x.title)}" autocomplete="off"></label>
+    <label>${esc(t('title'))}<input name="title" required value="${esc(x.title)}" autocomplete="off" autocapitalize="sentences" data-cap></label>
     ${!isNew && !helper && !evMode && !x.done && !x.archived && x.id !== 'meal_check' ? startBox(x) : ''}
     ${short ? `${shortTop}${shortMore}` : `${evMode ? sec('when', `📅 ${esc(t('secWhen'))}`, whenSummary, whenBody, true) : ''}
     ${evMode ? sec('evtasks', `✓ ${esc(t('secEventTasks'))}`, evTasks.length ? readinessText(x.id) : '', evTasksBody, true) : ''}
@@ -1975,7 +1975,7 @@ export function openBlock(block, defaults = {}) {
       <details class="task-pick" ${isNew && !b.taskId ? 'open' : ''}><summary><span class="field-label">${esc(t('linkTask'))}</span> <span class="tp-cur">${esc(task ? task.title : t('noTaskLinked'))}</span></summary>
         ${taskPickList(b.taskId)}
         <button type="button" class="tp-item none" data-tp="" data-q="">${esc(t('noTaskLinked'))}</button></details>`}
-      <label>${esc(t('title'))}<input name="title" value="${esc(b.title)}" autocomplete="off"></label>`}
+      <label>${esc(t('title'))}<input name="title" value="${esc(b.title)}" autocomplete="off" autocapitalize="sentences" data-cap></label>`}
       ${isEvent(task) && !turnUi ? `<p class="hint">📅 ${esc(t('blockOfEvent'))}</p>` : ''}
     ${turnUi ? `<details class="tb-time"${ui.tbOpen ? ' open' : ''}><summary class="pl-pill on">🕒 ${esc(`${relDay(b.date)} · ${fmtTime(b.start + off)}–${fmtTime(b.start + b.minutes)} · ${fmtDur(b.minutes)}`)}<span aria-hidden="true">▾</span></summary><div class="pl-panel">
       <label>${esc(t('date'))}${dateBox(`<input name="date" type="date" required value="${esc(b.date)}">`, b.date)}</label>

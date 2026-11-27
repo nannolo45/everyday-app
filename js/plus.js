@@ -1,4 +1,4 @@
-// plus.js (v82): the + sheet. The name (☆ keeps it among the Salvate), «È un appuntamento», then three
+// plus.js (v82): the + sheet. The name («Aggiungi a ricorrenti», v128, keeps it among the Ricorrenti), «È un appuntamento», then three
 // tabs (v85; pills before) that open below: ⏱ Durata (a number and a unit, or «non so»), 🕒 Quando (Primo libero · Scelgo
 // io · Da decidere; Scelgo io holds the day or the rhythm, the time with Inizio and Fine linked to the
 // length, several times a day) and ● Categoria. A pill opened and closed again keeps its default as a
@@ -459,9 +459,9 @@ function draw(focus = null) {
   const os = optSummary();
   const side = P.ov && P.ov !== 'turns' && P.ov !== 'cal' && wideNow();
   openModal(`<div class="pl-wrap${side ? ' side' : ''}"><div class="pl">
-    <div class="pl-name"><input id="pl-name" value="${esc(P.name)}" placeholder="${esc(t('addTaskPh'))}" autocomplete="off" enterkeyhint="done" aria-label="${esc(t('title'))}"><button class="pl-star${P.save ? ' on' : ''}" value="save" formnovalidate aria-pressed="${P.save}" aria-label="${esc(t('plSave'))}" title="${esc(t('plSave'))}">${P.save ? '★' : '☆'}</button></div>
-    ${P.save ? `<p class="pl-hint">${esc(t('plSaveHint'))}</p>` : ''}
-    <button class="pl-tog${P.appt ? ' on' : ''}" value="appt" formnovalidate><span>📅 ${esc(t('plAppt'))}<small>${esc(t(P.appt ? 'plApptOn' : 'plApptOff'))}</small></span><i></i></button>
+    <div class="pl-name"><input id="pl-name" value="${esc(P.name)}" placeholder="${esc(t('addTaskPh'))}" autocomplete="off" autocapitalize="sentences" data-cap enterkeyhint="done" aria-label="${esc(t('title'))}"></div>
+    <div class="pl-togs"><button class="pl-tog${P.appt ? ' on' : ''}" value="appt" formnovalidate aria-pressed="${P.appt}"><span>📅 ${esc(t('plAppt'))}<small>${esc(t(P.appt ? 'plApptOn' : 'plApptOff'))}</small></span><i></i></button>
+    <button class="pl-tog pl-rec${P.save ? ' on' : ''}" value="save" formnovalidate aria-pressed="${P.save}"><span><b class="pl-recic" aria-hidden="true">↻</b> ${esc(t('plSave'))}<small>${esc(t(P.save ? 'plSaveHint' : 'plSaveOff'))}</small></span><i></i></button></div>
     <div class="pl-panel pl-when">${whenPanel()}</div>
     <div class="pl-panel pl-secs">${secRows()}</div>
     ${P.edit ? planBox() : ''}
@@ -487,8 +487,8 @@ function onSubmit(form, action, e) {
   if (tr) { P.tvOwn = true; if (typeof tr === 'string') { P.legOv = tr.slice(4); P.ov = 'place'; P.ovq = ''; P.ovt = 'recent'; } draw(tr === true ? null : '#pl-ovq'); return; }
   if (P.edit && editAction(a, b, c, action)) return;
   if (a === 'pop') { const was = P.pop; if (was) P.touched[was] = true; P.pop = was === b ? null : b; if (P.pop) P.more = false; if (b === 'when' && P.pop === 'when' && P.wc === undefined) P.wc = undefined; }
-  else if (a === 'save') P.save = !P.save;
-  else if (a === 'appt') { P.appt = !P.appt; if (P.appt) { if (P.wc !== 'pick') { P.wc = 'pick'; P.once = true; } P.mode = 'at'; } else if (P.mode === 'any') P.mode = 'first'; }
+  else if (a === 'save') { P.save = !P.save; if (P.save && P.appt) { P.appt = false; if (P.mode === 'any') P.mode = 'first'; } } // (v128) one or the other: an appointment isn't kept among the Ricorrenti
+  else if (a === 'appt') { P.appt = !P.appt; if (P.appt) { P.save = false; if (P.wc !== 'pick') { P.wc = 'pick'; P.once = true; } P.mode = 'at'; } else if (P.mode === 'any') P.mode = 'first'; }
   else if (a === 'unknown') { P.unknown = !P.unknown; P.touched.len = true; linkTimes('len'); }
   else if (a === 'wc') { P.wc = b === 'later' ? 'later' : b; P.touched.when = true; P.addOpen = false; if (b === 'pick') { P.once = true; P.dates = []; P.date = P.date < today() ? today() : P.date; } }
   else if (a === 'add-open') P.addOpen = true;
