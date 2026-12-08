@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.nannolo45.everyday",
+  "appName": "Everyday",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#151a1b"
+  }
+}

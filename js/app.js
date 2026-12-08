@@ -790,7 +790,8 @@ async function boot() {
     runSync();
   }, 60_000);
   // New versions: the service worker installs them in the background; then a bar offers to reload.
-  if ('serviceWorker' in navigator) {
+  // (v132) in the Android app the files are inside the APK: no service worker, no update bar.
+  if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
     const had = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) showUpdateBar(); });
     navigator.serviceWorker.register('sw.js').then((reg) => {
