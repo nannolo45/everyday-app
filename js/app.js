@@ -733,6 +733,9 @@ window.__everyday = {
 };
 
 async function boot() {
+  // (v132) ask the browser to keep this app's data: without it Chrome on Android may clear it
+  // (saved files and not-yet-synced changes) when the phone runs low on space.
+  navigator.storage?.persist?.().catch(() => {});
   await load();
   applyLang(state.settings.lang);
   seedCategories();
