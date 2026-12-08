@@ -6,38 +6,64 @@ import { setDecimalSeparator } from './parse.js';
 import { today } from './plan.js';
 import { cancelScheduledSync, render, runSync } from './shell.js';
 import { COLLECTIONS, get, live, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, state, upsert } from './store.js';
-import { isConfigured, pauseSync, resumeSync, runWorkflow, testConnection } from './sync.js';
+import { isConfigured, pauseSync, resumeSync, testConnection } from './sync.js';
+import { gcalKeys, gcalReady, gcalRunning, gcalSyncNow } from './gcal.js';
 import { remindDefault, remindLabel, remindOn, REMINDS } from './views/settings.js';
+
+// (v132) The Google keys, kept on this device: the sync runs in the app (no GitHub workflow any more).
+function gcalKeysForm(open) {
+  const k = gcalKeys();
+  const field = (id, label, value, type = 'text') => `<label>${esc(t(label))}<input id="${id}" type="${type}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(value)}"></label>`;
+  return `<details class="steps-box" ${open ? 'open' : ''}><summary>${esc(t('gcalKeys'))}</summary>
+    ${hint('gcalKeysHint')}
+    ${field('gk-id', 'gcalKeyId', k.clientId)}${field('gk-secret', 'gcalKeySecret', k.clientSecret, 'password')}${field('gk-token', 'gcalKeyToken', k.refreshToken, 'password')}
+    <div class="button-row"><button class="btn small" type="button" data-action="gcal-keys-save">${esc(t('gcalKeysSave'))}</button></div>
+  </details>`;
+}
 
 export function gcalSection() {
   const st = get('gcal', 'status');
-  if (!st) {
+  const ready = gcalReady();
+  const msg = ui.gcalMsg ? `<p class="hint">${esc(typeof ui.gcalMsg === 'string' && ui.gcalMsg.startsWith('!') ? ui.gcalMsg.slice(1) : t(ui.gcalMsg))}</p>` : '';
+  if (!st && !ready) {
     return `${hint('gcalIntro')}
       <details class="steps-box"><summary>${esc(t('gcalHow'))}</summary><ol class="steps">${[1, 2, 3, 4].map((i) => `<li>${esc(t(`gcalStep${i}`))}</li>`).join('')}</ol></details>
-      ${hint('gcalGuide')}
-      ${ghConnected() ? `<div class="button-row"><button class="btn small" type="button" data-action="sync-now">${esc(t('gcalCheck'))}</button></div>` : ''}`;
+      ${gcalKeysForm(true)}${msg}`;
   }
+  // The last run: this device's, or the one another device wrote in the repository, whichever is newer.
+  const runs = [st?.lastRun, state.meta.gcalLastRun].filter(Boolean).map((x) => Date.parse(x));
+  const last = runs.length ? Math.max(...runs) : null;
+  const err = state.meta.gcalLastRun && Date.parse(state.meta.gcalLastRun) >= (Date.parse(st?.lastRun) || 0) ? state.meta.gcalError : st?.error;
   return `<div class="conn-card">
-    <div class="conn-main"><span class="ok-dot ${st.error ? 'bad' : ''}"></span><div><b>${esc(t('gcalLast', new Date(st.lastRun).toLocaleString(getLang())))}</b>
-      <small>${st.error ? '' : esc(t('gcalStats', st.events || 0, (st.imported || []).join(', ') || '—', st.blocks || 0, st.calendar || 'Everyday'))}</small></div></div>
-    ${st.error ? `<p class="conn bad">${esc(st.error)}</p>` : ''}
-    ${ui.gcalMsg ? `<p class="hint">${esc(t(ui.gcalMsg))}</p>` : ''}
+    <div class="conn-main"><span class="ok-dot ${err || !ready ? 'bad' : ''}"></span><div><b>${last ? esc(t('gcalLast', new Date(last).toLocaleString(getLang()))) : esc(t('gcal'))}</b>
+      <small>${st && !err ? esc(t('gcalStats', st.events || 0, (st.imported || []).join(', ') || '—', st.blocks || 0, st.calendar || 'Everyday')) : ''}</small></div></div>
+    ${err ? `<p class="conn bad">${esc(err)}</p>` : ''}
+    ${!ready ? `<p class="notice warn-amber">${esc(t('gcalNeedsKeys'))}</p>` : ''}
+    ${msg}
     <label class="check"><input type="checkbox" id="show-events" ${state.settings.showEvents === false ? '' : 'checked'}> ${esc(t('showEvents'))}</label>
     <label>🔔 ${esc(t('remindDefault'))}<select id="remind-default">${REMINDS.map((m) => `<option value="${m}" ${m === remindDefault() ? 'selected' : ''}>${esc(remindLabel(m))}</option>`).join('')}</select>
       ${small('remindHint')}</label>
     <div class="rm-kinds" role="group" aria-label="${esc(t('remindKinds'))}">${['leave', 'appt', 'rest'].map((k) => `<label class="check"><input type="checkbox" data-remind="${k}" ${remindOn(k) ? 'checked' : ''}> ${esc(t(`remind_${k}`))}</label>`).join('')}</div>
-    <div class="button-row"><button class="btn small" type="button" data-action="gcal-now">${esc(t('gcalNow'))}</button>
+    ${ready ? `<div class="button-row"><button class="btn small" type="button" data-action="gcal-now" ${gcalRunning() ? 'disabled' : ''}>${esc(t(gcalRunning() ? 'gcalRunning' : 'gcalNow'))}</button>
       <button class="btn small ghost" type="button" data-action="gcal-remove">${esc(t('gcalRemove'))}</button></div>
-    ${hint('gcalRemoveHint')}
+    ${hint('gcalRemoveHint')}` : ''}
+    ${gcalKeysForm(!ready)}
   </div>`;
 }
 
-// Start the Google Calendar workflow now, then pick up its results a little later.
-export async function gcalNow(quiet = false) {
-  const res = await runWorkflow('google-calendar.yml');
-  ui.lastDispatch = Date.now();
-  if (!quiet) { ui.gcalMsg = res === 'ok' ? 'gcalStarted' : res === 'forbidden' ? 'gcalNeedsActions' : 'err_network'; render(); }
-  if (res === 'ok') for (const wait of [45_000, 90_000]) setTimeout(runSync, wait);
+// Sync with Google now, from Settings; the result shows under the status.
+export async function gcalNow() {
+  ui.gcalMsg = 'gcalRunning'; render();
+  const res = await gcalSyncNow();
+  ui.gcalMsg = res.ok ? 'gcalDone' : res.skipped === 'offline' || res.error === 'network' ? 'err_network' : res.error ? `!${res.error}` : null;
+  render();
+}
+
+// Saving the keys tries them at once.
+export async function saveGcalKeys() {
+  const v = (id) => String($(id)?.value || '').trim();
+  await saveSettings({ gcalClientId: v('#gk-id'), gcalClientSecret: v('#gk-secret'), gcalRefreshToken: v('#gk-token') });
+  if (gcalReady()) await gcalNow(); else { ui.gcalMsg = null; render(); }
 }
 
 // Connected = saved and tested (or, for setups from before this check existed, synced at least once).
