@@ -6,13 +6,12 @@ import { t } from './i18n.js';
 import { ensureAllSeries, migrateBlocksToEvents } from './model.js';
 import { isDate, nowMinutes, setClock12, today } from './plan.js';
 import { isDragging } from './sortable.js';
-import { applySharedSettings, get, live, seedSharedSettings, state } from './store.js';
+import { applySharedSettings, live, seedSharedSettings, state } from './store.js';
 import { isConfigured, isSyncing, ricetteConfigured, syncNow } from './sync.js';
 import { setUserFoods } from './foods.js';
 import { scheduleTravelRefresh } from './travel-plan.js';
 import { SH, shopReader } from './views/shop.js';
 import { curView } from './views/impegni.js';
-import { gcalNow } from './connections.js';
 import { hydratePhotos } from './editors.js';
 import { lateBannerHtml, timerBarHtml } from './timer.js';
 import { focusScreenHtml } from './focus.js';
@@ -44,12 +43,9 @@ export async function runSync() {
   syncTimer = null;
   if (!isConfigured()) { updateSyncBadge(); return; }
   updateSyncBadge(true);
-  const planChanged = Object.keys(state.meta.dirtyShards || {}).some((k) => k.startsWith('blocks/'));
   await syncNow();
   // Settings: what other devices changed comes in; settings from before they were shared go up once.
   if (!state.meta.lastError) { seedSharedSettings(); await applySharedSettings(); }
-  // Plan changed and Google Calendar is set up: push it there soon (at most every 10 minutes).
-  if (planChanged && !state.meta.lastError && get('gcal', 'status') && Date.now() - (ui.lastDispatch || 0) > 600_000) gcalNow(true);
   migrateBlocksToEvents();
   if (!state.meta.lastError) applyPalestra();
   ensureAllSeries();

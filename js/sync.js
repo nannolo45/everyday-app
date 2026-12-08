@@ -56,7 +56,10 @@ export function repoLabel(repo) { const x = repoTarget(repo); return `${x.owner}
 function api(path, init = {}, repo = state.settings.repo, token = null) {
   const x = repoTarget(repo, token);
   const url = `https://api.github.com/repos/${encodeURIComponent(x.owner)}/${encodeURIComponent(x.repo)}${path ? '/' + path : ''}`;
+  // (v132) a connection that never answers (weak signal, captive Wi-Fi) gives up after 45 s,
+  // so the sync ends as "offline" instead of spinning for ever.
   return fetch(url, {
+    signal: AbortSignal.timeout?.(45_000),
     ...init,
     cache: 'no-store',
     headers: {
@@ -250,7 +253,7 @@ export function syncNow() {
       return { ok: true };
     } catch (e) {
       if (e instanceof SyncError && e.code === 'cancelled') return { cancelled: true };
-      const code = e instanceof SyncError ? e.code : (e instanceof TypeError ? 'network' : 'unknown');
+      const code = e instanceof SyncError ? e.code : (e instanceof TypeError || e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'network' : 'unknown');
       await saveMeta({ lastError: code });
       return { error: code };
     } finally {
@@ -271,20 +274,22 @@ export async function fetchRicettePhoto(path) {
   } catch { return null; }
 }
 
-// Ask GitHub to run a workflow in the data repo now (the Google Calendar sync).
-// Needs the token to have "Actions: Read and write"; returns 'ok', 'forbidden' or 'error'.
-export async function runWorkflow(file) {
-  if (!isConfigured()) return 'error';
-  try {
-    const res = await api(`actions/workflows/${file}/dispatches`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: branch() }),
-    });
-    if (res.status === 204 || res.ok) return 'ok';
-    return res.status === 403 || res.status === 404 ? 'forbidden' : 'error';
-  } catch { return 'error'; }
+// (v132) A file of the data repository as text (null when missing), and writing it back: used by the
+// Google Calendar sync (gcal.js), which runs in the app now instead of a GitHub workflow.
+export async function readRepoText(path) {
+  const ref = encodeURIComponent(branch());
+  const res = await api(`contents/${path}?ref=${ref}`);
+  if (res.status === 404) return { sha: null, text: null };
+  if (!res.ok) throw fail(res);
+  const meta = await res.json();
+  if (meta.content) return { sha: meta.sha, text: b64decode(meta.content) };
+  const raw = await api(`contents/${path}?ref=${ref}`, { headers: { Accept: 'application/vnd.github.raw' } });
+  if (!raw.ok) throw fail(raw);
+  return { sha: meta.sha, text: await raw.text() };
 }
+export function writeRepoText(path, text, sha) { return putFile(path, text, sha); }
 
-// Everything the Google Calendar workflow wrote: the status file and the monthly event files.
+// Everything the Google Calendar sync wrote: the status file and the monthly event files.
 // Used when a repository was copied from someone else's and carries their calendar.
 async function listDir(path, repo) {
   const res = await api(`contents/${path}?ref=${encodeURIComponent(branch())}`, {}, repo);

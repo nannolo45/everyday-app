@@ -28,6 +28,7 @@ import { changed, currentDate, positionNow, released, render, renderIfSafe, rend
 import { placeById } from './places.js';
 import { applySharedSettings, COLLECTIONS, get, live, load, onChange, remove, RICETTE, saveSettings, seedSharedSettings, state, uid, upsert } from './store.js';
 import { isConfigured, isSyncing, removeCalendarData } from './sync.js';
+import { gcalTick } from './gcal.js';
 import { applyTravel, ensureLegTasks, LEGS, legTemplate, pruneCache, scheduleTravelRefresh, setLegTask, travelBusy, travelCache, travelCfg, travelTimer } from './travel-plan.js';
 import { setupTrayDrag } from './tray.js';
 import { elapsedText, focusSkip, pauseTimer, resumeTimer, runningBlock, startBlock } from './timer.js';
@@ -55,7 +56,7 @@ import { agendaAdd, agendaPlan, onDayTasks, keepFix, keepGhost, openGapFits, pla
 import { leaveShop, onSorted, openShopInfo, setListMode, shareShopList, shopAdd, shopChange, shopClick, shopName } from './views/shop.js';
 import { openTaskTools, taskFilter } from './views/tasks.js';
 import { clearSearch, syncDateText, tidyTime } from './widgets.js';
-import { applyLang, exportData, gcalNow, handleShortcut, saveGithub, saveRicette, savePalestra, showUpdateBar, wipeLocalData } from './connections.js';
+import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, showUpdateBar, wipeLocalData } from './connections.js';
 
 view.addEventListener('focusout', () => setTimeout(() => {
   if (ui.renderLater && !typing()) { ui.renderLater = false; renderIfSafe(); }
@@ -543,6 +544,7 @@ view.addEventListener('click', (e) => {
     case 'gh-edit': ui.editGithub = true; ui.connMsg = ''; render(); break;
     case 'gh-cancel': ui.editGithub = false; render(); break;
     case 'gcal-now': gcalNow(); break;
+    case 'gcal-keys-save': saveGcalKeys(); break;
     case 'leg-edit': { ensureLegTasks(); const x = legTemplate(btn.dataset.kind); if (x) openTask(x); break; }
     case 'gcal-remove': if (confirm(t('gcalRemoveConfirm'))) { removeCalendarData().then((n) => { toast(t('gcalRemoved', n)); changed(); }).catch(() => { toast(t('err_network')); }); } break;
     case 'pal-off': saveSettings({ palestraRepo: '', palestraToken: '' }).then(() => { ui.palMsg = ''; render(); }); break;
@@ -733,6 +735,9 @@ window.__everyday = {
 };
 
 async function boot() {
+  // (v132) ask the browser to keep this app's data: without it Chrome on Android may clear it
+  // (saved files and not-yet-synced changes) when the phone runs low on space.
+  navigator.storage?.persist?.().catch(() => {});
   await load();
   applyLang(state.settings.lang);
   seedCategories();
@@ -771,6 +776,10 @@ async function boot() {
   $('#sync').addEventListener('click', runSync);
   handleShortcut();
   runSync();
+  // (v132) Google Calendar, synced by the app itself: soon after start, after changes, and every half hour.
+  const gcalDone = (r) => { if (r?.pulled || r?.removed) changed(); else renderIfSafe(); };
+  setTimeout(() => gcalTick({ onDone: gcalDone }), 8000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => gcalTick({ onDone: gcalDone }), 5000); });
   setTimeout(autoArchive, 8000); // (v117) «Archivia da sola», once a day
   // A running timer's clock, between redraws.
   setInterval(() => { const el = document.getElementById('run-time'); const b = runningBlock(); if (el && b) el.textContent = elapsedText(b); }, 15000);
@@ -785,9 +794,11 @@ async function boot() {
     autoChecks(today()); checkMissed(today());
     if (state.blocks.length !== n || stamp !== JSON.stringify(state.blocks.slice(0, n).map((b) => b.outcome || b.missedAt || ''))) changed();
     runSync();
+    gcalTick({ onDone: gcalDone });
   }, 60_000);
   // New versions: the service worker installs them in the background; then a bar offers to reload.
-  if ('serviceWorker' in navigator) {
+  // (v132) in the Android app the files are inside the APK: no service worker, no update bar.
+  if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
     const had = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) showUpdateBar(); });
     navigator.serviceWorker.register('sw.js').then((reg) => {
