@@ -78,6 +78,7 @@ function fresh(text = '') {
     // (v129) the sheet: Dettagli open, its rows open, Quando's tab and days, the calendars' months, the routine
     det: false, rows: {}, wt: 'capita', dsel: [], entro: 'w', eDate: '', cv: `${today().slice(0, 7)}-01`, cvm: false, xv: `${today().slice(0, 7)}-01`, xvm: false, whenUI: false,
     rep: false, every: 1, unit: 'w', endMode: null, endDate: '', endCount: 10, exOpen: false, exk: 'skip', legacy: false, repTouched: false,
+    noread: [], startAuto: false, // (v133) what was read in the name but stays there (✕); an hour that came from the name
     edit: null, orig: null, stepObjs: null, checklist: [], buffer: '', room: null, keepRules: [], ov: null, rk: 'ok', untilKeep: null, ovt: 'recent',
   };
 }
@@ -144,7 +145,39 @@ function entroDate() {
 }
 const entroWords = () => (P.entro === 'm' ? t('p2_eMv') : P.entro === 'd' ? t('p2_eDv', fmtDay(entroDate(), { day: 'numeric', month: 'short' })) : t('p2_eWv'));
 // the sheet's choices as the fields the saving code reads (wc, once, dates, mode, due)
+// (v133) What the name says («Dentista lun alle 15 1h #salute @Via Roma 12»), without what ✕ left in the name.
+const catNamed = (s) => (s ? categories().find((c) => c.id === s || catName(c).toLowerCase().replace(/\s+/g, '') === String(s).toLowerCase()) || null : null);
+function readName() {
+  const full = quickAdd(P.name);
+  const has = { when: full.due || full.repeat || full.time != null, len: full.minutes, imp: full.importance, cat: full.category, place: full.place };
+  P.noread = P.noread.filter((k) => has[k]);
+  const noCat = full.category && !catNamed(full.category); // a #word that isn't a category stays in the name
+  const q = quickAdd(P.name, today(), noCat ? [...P.noread, 'cat'] : P.noread);
+  if (q.time != null && !q.due && !q.repeat) q.due = addDays(today(), q.time > nowMinutes() ? 0 : 1); // «alle 15»: the next time it's three
+  if (noCat && !P.noread.includes('cat')) q.noCat = full.category;
+  return q;
+}
+// the rows under the type: only what will really be used (a choice made in Dettagli wins over the name)
+function readHtml() {
+  if (P.edit) return '';
+  const q = readName(); const rows = []; const row = (k, l, v, c = '') => rows.push(`<div class="pl-rd"><span class="pl-rdl">${esc(l)}</span><i class="cat-dot" style="--c:${esc(c || 'var(--accent)')}"></i><b>${esc(v)}</b><button class="pl-rdx" value="unread:${k}" formnovalidate title="${esc(t('rdLeave'))}" aria-label="${esc(`${l}: ${t('rdLeave')}`)}">✕</button></div>`);
+  const typed = typedWhen(q);
+  if (typed) row('when', t('p2_when'), capF(typed[2]));
+  else if (P.appt && P.dselAuto && q.due && !q.repeat) row('when', t('p2_when'), capF(`${relDay(q.due)}${q.time != null ? ` · ${fmtTime(q.time)}` : ''}`));
+  else if (q.due && !q.repeat && P.wc === undefined && !P.due) row('when', t('gl_due'), capF(relDay(q.due)));
+  if (q.minutes && !P.lenSet && !P.unknown) row('len', t('gl_duration'), fmtLen(q.minutes));
+  if (q.category && !P.cat) { const c = catNamed(q.category); row('cat', t('category'), catName(c), c.color); }
+  if (q.place && !P.place) { const p = placeByText(q.place); row('place', t('plLuogo'), p ? p.name : q.place); }
+  if (q.importance && P.imp === 3) row('imp', t('gl_priority'), '★'.repeat(q.importance));
+  const no = q.noCat && !P.cat ? `<p class="pl-hint">${esc(t('rdNoCat', q.noCat))}</p>` : '';
+  return rows.length || no ? `<div class="pl-rdc">${rows.length ? `<div class="pl-rdt">${esc(t('rdTitle'))}</div>` : ''}${rows.join('')}${no}</div>` : '';
+}
 function sheetNorm() {
+  if (P.appt && P.dselAuto && !P.edit) { // an appointment's day and time typed in the name
+    const q = readName(); const typed = q.due && !q.repeat;
+    P.dsel = [typed ? q.due : P.date >= today() ? P.date : today()];
+    if (P.start == null || P.startAuto) { P.startAuto = Boolean(typed && q.time != null); P.start = P.startAuto ? q.time : null; P.end = P.startAuto ? (q.time + (P.lenSet ? len() : q.minutes || len())) % 1440 : null; }
+  }
   if (P.appt) { P.wt = 'day'; if (!P.dsel.length) P.dsel = [P.date >= today() ? P.date : today()]; }
   if (P.rep) { P.wc = 'pick'; P.once = false; P.date = P.wt === 'day' && P.dsel.length ? P.dsel[0] : (P.legacy && !P.whenUI ? P.date : today()); }
   else if (P.wt === 'day' && P.dsel.length) { P.wc = 'pick'; P.once = true; setDates(P.dsel); }
@@ -280,7 +313,7 @@ function sheetAction(a, b) {
   else if (a === 'xc-mp') P.xvm = !P.xvm;
   else if (a === 'xc-m') { P.xv = `${b}-01`; P.xvm = false; }
   else if (a === 'anchor') P.anchor = b;
-  else if (a === 'time-clear') { when(); P.start = null; P.end = null; P.perDay = false; }
+  else if (a === 'time-clear') { P.startAuto = false; when(); P.start = null; P.end = null; P.perDay = false; }
   else if (a === 'rep') { when(); P.rep = !P.rep; if (P.rep) { if (P.wt === 'entro') P.wt = 'capita'; if (!P.days.length) P.days = [isoDay(P.dsel[0] || today())]; } }
   else if (a === 'wd') { when(); P.repTouched = true; const d = Number(b); P.days = P.days.includes(d) ? P.days.filter((x) => x !== d) : [...P.days, d].sort((x, y) => x - y); }
   else if (a === 'end') { when(); P.repTouched = true; P.endMode = b || null; if (b === 'date' && !P.endDate) P.endDate = addDays(today(), 90); }
@@ -392,12 +425,11 @@ const listEd = (key, ph) => `<div class="pl-chips">${P[key].map((a, i) => `<span
   <div class="pl-lirow"><input id="pl-li-${key}" class="pl-in" data-li="${key}" placeholder="${esc(ph)}" autocomplete="off"><button class="pl-chip pl-all" value="ov:${key}" formnovalidate title="${esc(t('plAllTitle'))}">☰ ${esc(t('plAll'))}</button></div><div class="pl-sugg" id="pl-sg-${key}"></div>`;
 const optSummary = (noPlace = false) => [P.imp !== 3 && '★'.repeat(P.imp), P.due && t('dueOn', relDay(P.due)), !noPlace && P.place && placeLabel(), P.steps.length && t('plStepsN', P.steps.length), P.after.length && `🔒 ${P.after.length}`, (P.ok.length + P.ko.length) && t('plRulesN', P.ok.length + P.ko.length), P.notes && '✎', P.checklist.length && `☑ ${P.checklist.length}`, P.room && `⊕ ${roomVal()}`].filter(Boolean).join(' · ');
 // what the name says by itself ("Cena ogni giorno 20:30", "Dentista ven 10:00"), while Quando is untouched
-function typedWhen() {
+function typedWhen(q = readName()) {
   if (P.wc !== undefined) return null;
-  const q = quickAdd(P.name);
-  if (q.repeat === 'times') return [t('plGoRoutine'), `↻ ${t('plFreq', q.timesN || 1, ({ day: 'giorno', week: 'settimana', month: 'mese', year: 'anno' })[q.timesPer] || 'settimana')}`];
-  if (q.repeat) { const d = q.repeatDays || []; return [t('plGoRoutine'), `↻ ${q.repeat === 'monthly' ? t('qwMonthly') : d.length === 7 ? t('qwAll') : d.map(dayShort).join(', ')}${q.time != null ? ` · ${fmtTime(q.time)}` : ''}${q.minutes ? ` · ${fmtLen(q.minutes)}` : ''}`]; }
-  if (q.due && q.time != null) return [t('plGoPlan'), `${relDay(q.due)} · ${fmtTime(q.time)}${q.minutes ? ` · ${fmtLen(q.minutes)}` : ''}`];
+  if (q.repeat === 'times') return [t('plGoRoutine'), ...((w) => [w, w])(`↻ ${t('plFreq', q.timesN || 1, ({ day: 'giorno', week: 'settimana', month: 'mese', year: 'anno' })[q.timesPer] || 'settimana')}`)];
+  if (q.repeat) { const d = q.repeatDays || []; const w = `↻ ${q.repeat === 'monthly' ? t('qwMonthly') : d.length === 7 ? t('qwAll') : d.map(dayShort).join(', ')}${q.time != null ? ` · ${fmtTime(q.time)}` : ''}`; return [t('plGoRoutine'), `${w}${q.minutes ? ` · ${fmtLen(q.minutes)}` : ''}`, w]; }
+  if (q.due && q.time != null) { const w = `${relDay(q.due)} · ${fmtTime(q.time)}`; return [t('plGoPlan'), `${w}${q.minutes ? ` · ${fmtLen(q.minutes)}` : ''}`, w]; }
   return null;
 }
 function goLabel() {
@@ -495,6 +527,7 @@ function draw(focus = null) {
   openModal(`<div class="pl-wrap${side ? ' side' : ''}"><div class="pl">
     <div class="pl-name"><input id="pl-name" value="${esc(P.name)}" placeholder="${esc(t('addTaskPh'))}" autocomplete="off" autocapitalize="sentences" data-cap enterkeyhint="done" aria-label="${esc(t('title'))}"></div>
     ${typesHtml()}
+    <div id="pl-read">${readHtml()}</div>
     <div class="pl-det${P.det ? ' open' : ''}"><button class="pl-dethead" value="det" formnovalidate aria-expanded="${P.det}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="pl-detl">${esc(t('p2_det'))}${P.det ? '' : `<small class="${ds ? 'set' : ''}">${esc(ds || t('p2_detEmpty'))}</small>`}</span><i class="pl-chev" aria-hidden="true">${P.det ? '▴' : '▾'}</i></button>${P.det ? `<div class="pl-detb">${detRows()}</div>` : ''}</div>
     ${P.edit ? planBox() : ''}
     ${P.edit ? `<div class="pl-foot"><button class="btn primary" value="go" ${!P.name.trim() || needsTime() ? 'disabled' : ''}>${esc(t('save'))}</button><button class="btn" value="cancel" formnovalidate>${esc(t('close'))}</button>
@@ -518,6 +551,7 @@ function onSubmit(form, action, e) {
   const tr = tvAction(P.tv, action);
   if (tr) { P.tvOwn = true; if (typeof tr === 'string') { P.legOv = tr.slice(4); P.ov = 'place'; P.ovq = ''; P.ovt = 'recent'; } draw(tr === true ? null : '#pl-ovq'); return; }
   if (P.edit && editAction(a, b, c, action)) return;
+  if (a === 'unread') { P.noread = [...new Set([...P.noread, b])]; draw(); return; }
   if (sheetAction(a, b)) { draw(); return; }
   if (a === 'unknown') { P.unknown = !P.unknown; P.touched.len = true; linkTimes('len'); }
   else if (a === 'xrm') { const l = [...P.extra].sort(); l.splice(Number(b), 1); P.extra = l; }
@@ -598,7 +632,7 @@ function wire() {
   const form = document.querySelector('dialog[open] form'); if (!form) return;
   const v = (id) => form.querySelector(`#${id}`);
   const redraw = (focus) => laterDraw(focus);
-  v('pl-name')?.addEventListener('input', (ev) => { P.name = ev.target.value; const go = form.querySelector('.pl-go'); if (go) { const off = !P.name.trim() || needsTime(); go.disabled = off; const [g1, g2] = goLabel(); go.querySelector('b').textContent = g1; go.querySelector('small').textContent = !P.name.trim() ? t('plNeedName') : needsTime() ? t('plNeedTime') : g2; } });
+  v('pl-name')?.addEventListener('input', (ev) => { P.name = ev.target.value; const go = form.querySelector('.pl-go'); const rd = v('pl-read'); sheetNorm(); if (rd) rd.innerHTML = readHtml(); if (go) { const off = !P.name.trim() || needsTime(); go.disabled = off; const [g1, g2] = goLabel(); go.querySelector('b').textContent = g1; go.querySelector('small').textContent = !P.name.trim() ? t('plNeedName') : needsTime() ? t('plNeedTime') : g2; } });
   v('pl-name')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); if (P.name.trim() && !needsTime()) { if (P.edit) saveEdit(); else save(); } } });
   // the length: a number and a unit; "2h30", "3 giorni" move the unit
   const ln = v('pl-len'); const lu = v('pl-lenu');
@@ -620,8 +654,8 @@ function wire() {
   nn?.addEventListener('change', () => { const r = parseFreq(nn.value); const was = P.per; if (r.n) P.n = Math.min(12, r.n); if (r.per) P.per = r.per; if (P.per === 'giorno' && was !== 'giorno') P.days = [...ALL7]; redraw(); });
   per?.addEventListener('change', () => { const was = P.per; P.per = per.value; if (P.per === 'giorno' && was !== 'giorno') P.days = [...ALL7]; redraw(); });
   const time = (id, fn) => v(id)?.addEventListener('change', (ev) => { const m = parseTime(ev.target.value); if (m != null) { fn(m); redraw(); } });
-  time('pl-s', (m) => { dayIfNone(); P.start = m; linkTimes('start'); });
-  time('pl-e', (m) => { dayIfNone(); if (P.start != null && P.end == null) P.end = (P.start + len()) % 1440; P.end = m; linkTimes('end'); });
+  time('pl-s', (m) => { P.startAuto = false; dayIfNone(); P.start = m; linkTimes('start'); });
+  time('pl-e', (m) => { P.startAuto = false; dayIfNone(); if (P.start != null && P.end == null) P.end = (P.start + len()) % 1440; P.end = m; linkTimes('end'); });
   dts().forEach((d, i) => { // (v118) each day its own time
     time(`pl-dts${i}`, (m) => { const x = { ...dtime(d) }; const L = dlen(d); x.s = m; x.e = (m + L) % 1440; P.dtimes[d] = x; });
     time(`pl-dte${i}`, (m) => { const x = { ...dtime(d) }; x.e = m; if (x.s == null) x.s = ((m - len()) % 1440 + 1440) % 1440; P.dtimes[d] = x; });
@@ -704,11 +738,11 @@ function wire() {
 function save() {
   const form = document.querySelector('dialog[open] form'); if (form) collect(form);
   sheetNorm();
-  const q = quickAdd(P.name);
+  const q = readName();
   const title = (q.title || P.name).trim(); if (!title) return;
   // what was typed in the name counts where the pills weren't used ("Cena ogni giorno 20:30", "1h", "#casa")
   if (!P.lenSet && !P.unknown && q.minutes) { P.len = q.minutes; P.lenSet = true; }
-  const cat = P.cat || q.category && categories().find((c) => c.id === q.category || catName(c).toLowerCase().replace(/\s+/g, '') === String(q.category).toLowerCase())?.id || null;
+  const cat = P.cat || catNamed(q.category)?.id || null;
   if (P.wc === undefined && q.repeat) { P.wc = 'pick'; P.once = false; P.legacy = true; P.rep = true; if (q.repeat === 'times') { P.per = ({ day: 'giorno', week: 'settimana', month: 'mese', year: 'anno' })[q.timesPer] || 'settimana'; P.n = q.timesN || 1; } else { P.per = 'settimana'; P.days = q.repeatDays || []; P.n = P.days.length || 1; } if (q.time != null) { P.mode = 'at'; P.start = q.time; } }
   else if (P.wc === undefined && q.due && q.time != null) { P.wc = 'pick'; P.once = true; P.date = q.due; P.mode = 'at'; P.start = q.time; }
   const L = len(); const s = planSettings();

@@ -5,11 +5,12 @@
 // of the day / week / month on screen that aren't part of any chain.
 import { catColor, catName, esc, fmtDay, relDay, toast, ui } from '../core.js';
 import { t } from '../i18n.js';
-import { blocksOn, checklistOf, isApptLike, isMealTask, leadOf, outcomeOf, planTask, roomy, taskIcon, timedEventsOn, trySetBlockDone } from '../model.js';
+import { blocksOn, checklistOf, isApptLike, isMealTask, leadOf, outcomeOf, planFrom, planTask, roomy, setTaskDone, taskIcon, timedEventsOn, trySetBlockDone } from '../model.js';
 import { addDays, fmtDur, fmtTime, parseDate, today } from '../plan.js';
 import { changed, render } from '../shell.js';
-import { get, live, upsert } from '../store.js';
+import { get, live, remove, upsert } from '../store.js';
 import { openPlus } from '../plus.js';
+import { openTaskChecklist } from '../editors.js';
 import { slotOptions } from '../weekpick.js';
 import { ghostHtml, ghostOpen, LT, linkPill, linksFor, lname, node, pillMenuHtml, PORTS, previewHtml, when } from '../graph.js';
 import { behindCard, conflictBanner, dayBand, planCard, weekStart } from './planner.js';
@@ -99,21 +100,49 @@ function stepHtml(x, i, pre, last) {
     else if (!b) h += `<div class="sc-ie"><div class="sc-foot left"><button type="button" class="btn small primary" data-action="sc-auto" data-id="${esc(x.id)}">✦ ${esc(t('ch_findSlot'))}</button><button type="button" class="btn small" data-action="task-edit" data-id="${esc(x.id)}">${esc(t('sc_details'))} ›</button></div></div>`;
     else h += `<div class="sc-ie"><div class="sc-foot left"><button type="button" class="btn small" data-action="open-block" data-id="${esc(b.id)}">${esc(t('sc_details'))} ›</button></div></div>`;
   }
+  if (open) h += gapHtml(x);
   if (gFrom) h += ghostHtml();
   return `${h}</div></div>`;
+}
+// (v133) when a step's turn comes: by itself after the one before («Poi», nextGap days later), or planned by you
+const GAPS = [0, 1, 2, 3, 7, 14];
+const capF = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const gapWord = (n) => (n ? t('ch_gN', n) : t('ch_g0'));
+const openTurns = (x) => blocksOf(x.id).filter((b) => !outcomeOf(b));
+const isAuto = (x) => (x.after || []).length > 0 && (x.after || []).every((id) => (x.afterNext || []).includes(id));
+function gapHtml(x) {
+  if (!(x.after || []).length || isDoneT(x) || isApptLike(x)) return '';
+  const has = openTurns(x).length > 0; const cur = has ? 'keep' : isAuto(x) ? String(Number(x.nextGap) || 0) : 'me';
+  const opts = [...(has ? [['keep', t('ch_gKeep')]] : []), ...GAPS.map((n) => [String(n), gapWord(n)]), ...(has ? [] : [['me', t('ch_gMe')]])];
+  return `<label class="ch-gap"><span>${esc(t('ch_gapL'))}</span><select data-chgap="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+}
+const chainKey = (c) => c.steps.map((x) => x.id).sort()[0];
+const segs = (nd, n) => (n > 12 ? `<div class="ch-prog"><i style="width:${(nd / n) * 100}%"></i></div>` : `<div class="ch-segs" aria-hidden="true">${Array.from({ length:n }, (_, i) => `<i class="${i < nd ? 'on' : ''}"></i>`).join('')}</div>`);
+// the filo closed: what's next, with its tick, and what waits for it
+function miniHtml(x, pre) {
+  const s = stepState(x, pre); const b = blockFor(x); const now = s.st === 'ready';
+  const sub = b ? `${relDay(b.date)} · ${fmtTime(b.start)}` : s.st === 'wait' && isAuto(x) ? `${gapWord(Number(x.nextGap) || 0)} · ${s.txt}` : now ? t('gr_unplanned') : s.txt;
+  return `<div class="ch-mini is-${s.st}">${now ? `<button type="button" class="ch-tick" data-action="sc-tick" data-id="${esc(x.id)}" aria-label="${esc(`${t('esDone')}: ${x.title}`)}"><i></i></button>` : '<span class="ch-tick" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>'}
+    <button type="button" class="ch-tx" data-action="sc-step" data-id="${esc(x.id)}"><b>${taskIcon(x)}${esc(x.title)}</b><small>${esc(capF(sub))}${s.st === 'bad' ? ' · ⚠' : ''}</small></button></div>`;
 }
 function chainHtml(c) {
   const { steps, pre } = c; const last = steps[steps.length - 1];
   const appt = steps.find((x) => isApptLike(x));
-  const name = appt ? appt.title : last.title;
+  const own = steps.find((x) => x.filo)?.filo; const name = own || (appt ? appt.title : last.title);
   const color = catColor(last.category || steps.find((x) => x.category)?.category) || 'var(--accent)';
-  const nd = steps.filter(isDoneT).length; const nx = steps.find((x) => !isDoneT(x)); const nb = nx && blockFor(nx);
+  const nd = steps.filter(isDoneT).length;
   const lastB = blockFor(last); const lastId = lastB && !isDoneT(last) ? lastB.id : `task:${last.id}`;
   const bad = steps.some((x) => stepState(x, pre).st === 'bad');
-  return `<section class="ch" style="--c:${esc(color)}"><h4><i></i><span>${esc(name)}</span><small>${esc(t('ch_progress', nd, steps.length))} · ${esc(nb ? t('ch_nextOn', relDay(nb.date)) : t('ch_nextUnplanned'))}${bad ? ' · ⚠' : ''}</small></h4>
-    <div class="ch-prog"><i style="width:${(nd / steps.length) * 100}%"></i></div>
+  const key = chainKey(c); const grId = ui.gr && !ui.gr.pv ? ui.gr.from : null;
+  const forced = steps.some((x) => ui.scOpen === x.id || (grId && (grId === `task:${x.id}` || grId === blockFor(x)?.id)));
+  const by = steps.map((x) => (isDoneT(x) ? '' : x.due || '')).sort().pop();
+  const head = `<h4><i></i><span>${esc(name)}</span><small>${esc([t('ch_of', nd, steps.length), by && t('ch_by', relDay(by))].filter(Boolean).join(' · '))}${bad ? ' · ⚠' : ''}</small></h4>${segs(nd, steps.length)}`;
+  const more = (o) => `<button type="button" class="ch-more" data-action="sc-chain" data-id="${esc(key)}" aria-expanded="${o}">${esc(t(o ? 'ch_less' : 'ch_all2'))} ${o ? '▴' : '▾'}</button>`;
+  if (!forced && !(ui.chOpen || []).includes(key)) return `<section class="ch" style="--c:${esc(color)}">${head}${steps.filter((x) => !isDoneT(x)).slice(0, 2).map((x) => miniHtml(x, pre)).join('')}${more(false)}</section>`;
+  return `<section class="ch" style="--c:${esc(color)}">${head}
+    <label class="ch-gap"><span>${esc(t('ch_nameL'))}</span><input data-chname="${esc(key)}" value="${esc(own || '')}" placeholder="${esc(name)}" maxlength="60" autocomplete="off"></label>
     ${steps.map((x, i) => stepHtml(x, i, pre, x === last)).join('')}
-    ${ui.gr && !ui.gr.pv && ui.gr.from === lastId ? ghostHtml() : `<button type="button" class="ch-add" data-action="sc-addafter" data-id="${esc(lastId)}">＋ ${esc(t('ch_addAfter', last.title))}</button>`}</section>`;
+    ${ui.gr && !ui.gr.pv && ui.gr.from === lastId ? ghostHtml() : `<button type="button" class="ch-add" data-action="sc-addafter" data-id="${esc(lastId)}">＋ ${esc(t('ch_addAfter', last.title))}</button>`}${more(true)}</section>`;
 }
 function range(v, date) {
   if (v === 'week') { const w = weekStart(date); return [w, addDays(w, 6)]; }
@@ -138,12 +167,37 @@ export function viewScaletta(v, date) {
     ${looseHtml}</section>${overlays()}`;
 }
 
+// ---------- (v133) the fields of a filo: its name, and when a step's turn comes ----------
+export function scChange(el) {
+  if (el.dataset.chname) {
+    const c = chains().find((q) => chainKey(q) === el.dataset.chname); if (!c) return true; const v = el.value.trim();
+    for (const x of c.steps) if ((x.filo || '') !== v) upsert('tasks', { ...get('tasks', x.id), filo:v || null }, { silent:true });
+    changed(); return true;
+  }
+  if (el.dataset.chgap) {
+    const x = get('tasks', el.dataset.chgap); if (!x || el.value === 'keep') return true; const me = el.value === 'me'; const old = openTurns(x);
+    for (const b of old) remove('blocks', b.id); // it waits for its turn instead
+    const y = upsert('tasks', { ...x, afterNext:me ? [] : [...(x.after || [])], nextGap:me ? 0 : Number(el.value) }, { silent:true });
+    if (!me && y.after.every((id) => { const p = get('tasks', id); return !p || isDoneT(p); })) planFrom(y, addDays(today(), y.nextGap)); // its turn is now
+    changed();
+    toast(t('ch_gapSet', x.title, me ? t('ch_gMe') : gapWord(Number(el.value))), 5000, [{ label:t('undo'), run:() => { for (const b of openTurns(x)) remove('blocks', b.id); upsert('tasks', { ...get('tasks', x.id), afterNext:x.afterNext || [], nextGap:x.nextGap || 0 }, { silent:true }); for (const b of old) upsert('blocks', b, { silent:true }); changed(); } }]);
+    return true;
+  }
+  return false;
+}
 // ---------- clicks ----------
 export function scClick(btn) {
   const { action, id } = btn.dataset; if (!action?.startsWith('sc-')) return false;
   switch (action) {
     case 'sc-step': ui.scOpen = ui.scOpen === id ? null : id; if (ui.gr) ui.gr = null; render(); return true;
     case 'sc-done': { const b = get('blocks', id); if (b && trySetBlockDone(b, true)) changed(); return true; }
+    case 'sc-chain': { const l = ui.chOpen || []; const c = chains().find((q) => chainKey(q) === id); const was = btn.getAttribute('aria-expanded') === 'true'; ui.chOpen = was ? l.filter((k) => k !== id) : [...l, id]; if (was) { if (c?.steps.some((x) => x.id === ui.scOpen)) ui.scOpen = null; ui.gr = null; } render(); return true; }
+    case 'sc-tick': {
+      const x = get('tasks', id); if (!x) return true; const b = blockFor(x);
+      if (b && !outcomeOf(b)) { if (trySetBlockDone(b, true)) changed(); return true; }
+      if ((x.checklist || []).some((_, i) => !(x.checked || [])[i])) { openTaskChecklist(x); return true; }
+      setTaskDone(x, true); changed(); return true;
+    }
     case 'sc-new': openPlus({}); toast(t('ch_newHint'), 5000); return true;
     case 'sc-addafter': ghostOpen(id, 'poi'); return true;
     case 'sc-agdone': ui.agDone = !ui.agDone; render(); return true;
