@@ -13,20 +13,24 @@ public class MainActivity extends BridgeActivity {
     /** Opened from a notification or the widget: «act» and «id» say on what. */
     static final String TAP = "io.github.nannolo45.everyday.TAP";
 
+    private boolean starting; // Capacitor calls onNewIntent itself while starting, with the intent onCreate already kept
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         new WebVersions(this).onStart(apkVersion(this)); // before the web view picks its files
         registerPlugin(UpdaterPlugin.class);
         registerPlugin(PhonePlugin.class);
         if (savedInstanceState == null) keepTap(getIntent());
+        starting = true;
         super.onCreate(savedInstanceState);
+        starting = false;
         EdgeToEdge.enable(this);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (keepTap(intent)) PhonePlugin.tapped();
+        if (!starting && keepTap(intent)) PhonePlugin.tapped();
     }
 
     private boolean keepTap(Intent i) {
