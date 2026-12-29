@@ -150,10 +150,12 @@ function repeatAt(words, i) {
 // "Dentist 1h !2 #health @Via Roma 12 fri" → title, length, importance, category, place, due.
 // Also "entro ven" / "by fri" (due), "ogni lun" / "every mon" (weekly), "domani" / "tomorrow",
 // a date ("20 mag", "20/5/2027") and a time ("21:00", "alle 21", "at 9").
-export function quickAdd(text, todayStr = today()) {
+// skip (v133): kinds to leave in the name: 'when' (day, time, rhythm), 'len', 'imp', 'cat', 'place'.
+export function quickAdd(text, todayStr = today(), skip = []) {
+  const on = (k) => !skip.includes(k); const W = on('when');
   const out = { title: '', minutes: null, priority: 0, importance: null, category: null, place: null, due: null, repeat: null, repeatDays: null, time: null };
   let str = String(text || '').trim();
-  const at = str.match(/(?:^|\s)@(.+?)(?=\s(?:[!#]\S|\d+\s?(?:h|m|min)\b)|$)/i);
+  const at = on('place') && str.match(/(?:^|\s)@(.+?)(?=\s(?:[!#]\S|\d+\s?(?:h|m|min)\b)|$)/i);
   let tail = [];
   if (at) {
     const pw = at[1].trim().split(/\s+/);
@@ -168,14 +170,14 @@ export function quickAdd(text, todayStr = today()) {
   for (let i = 0; i < words.length; i++) {
     const w = words[i]; let m; let n;
     const lw = w.toLowerCase();
-    const ed = out.due ? null : explicitDate(w, words[i + 1] || '', words[i + 2] || '', todayStr);
+    const ed = out.due || !W ? null : explicitDate(w, words[i + 1] || '', words[i + 2] || '', todayStr);
     if (ed?.date && (kept.length || ed.used > 1 || /\D/.test(w))) { out.due = ed.date; i += ed.used - 1; }
-    else if (out.time == null && (m = w.match(/^(\d{1,2}):(\d{2})$/)) && Number(m[1]) < 24 && Number(m[2]) < 60) out.time = Number(m[1]) * 60 + Number(m[2]);
-    else if (out.time == null && TIME_PREP.includes(lw) && words[i + 1] && (m = words[i + 1].match(/^(\d{1,2})(?:[:.](\d{2}))?$/)) && Number(m[1]) < 24) { out.time = Number(m[1]) * 60 + Number(m[2] || 0); i++; }
-    else if (out.minutes == null && /^\d/.test(w) && /[hm]|min/i.test(w) && parseDuration(w) != null) out.minutes = parseDuration(w);
-    else if (!out.importance && (m = w.match(/^!([1-5])$/))) { out.importance = 6 - Number(m[1]); out.priority = Number(m[1]) <= 3 ? Number(m[1]) : 0; }
-    else if ((m = w.match(/^#(\S+)$/))) { if (!out.category) out.category = m[1]; else (out.moreCats ||= []).push(m[1]); }
-    else if (!out.repeat && (n = repeatAt(words, i))) {
+    else if (W && out.time == null && (m = w.match(/^(\d{1,2}):(\d{2})$/)) && Number(m[1]) < 24 && Number(m[2]) < 60) out.time = Number(m[1]) * 60 + Number(m[2]);
+    else if (W && out.time == null && TIME_PREP.includes(lw) && words[i + 1] && (m = words[i + 1].match(/^(\d{1,2})(?:[:.](\d{2}))?$/)) && Number(m[1]) < 24) { out.time = Number(m[1]) * 60 + Number(m[2] || 0); i++; }
+    else if (on('len') && out.minutes == null && /^\d/.test(w) && /[hm]|min/i.test(w) && parseDuration(w) != null) out.minutes = parseDuration(w);
+    else if (on('imp') && !out.importance && (m = w.match(/^!([1-5])$/))) { out.importance = 6 - Number(m[1]); out.priority = Number(m[1]) <= 3 ? Number(m[1]) : 0; }
+    else if (on('cat') && (m = w.match(/^#(\S+)$/))) { if (!out.category) out.category = m[1]; else (out.moreCats ||= []).push(m[1]); }
+    else if (W && !out.repeat && (n = repeatAt(words, i))) {
       // (v81) "ogni gio", "ogni mar gio", "ogni giorno", "feriali", "3 volte a settimana", "ogni mese"
       i += n.used - 1;
       if (n.times) { out.repeat = 'times'; out.timesN = n.times; out.timesPer = n.per; continue; }
@@ -183,10 +185,10 @@ export function quickAdd(text, todayStr = today()) {
       if (!n.monthly) out.repeatDays = n.days;
       if (!n.monthly) { const first = [0, 1, 2, 3, 4, 5, 6].map((k) => addDays(todayStr, k)).find((d) => n.days.includes(((weekday(d) + 6) % 7) + 1)); out.due = out.due || first; } else out.due = out.due || todayStr;
     }
-    else if (!out.due && ['entro', 'by', 'bis'].includes(lw) && words[i + 1] && (dayIndex(words[i + 1]) >= 0 || REL_DAYS[words[i + 1].toLowerCase()] != null)) { const n = words[i + 1].toLowerCase(); out.due = REL_DAYS[n] != null ? addDays(todayStr, REL_DAYS[n]) : nextWeekday(todayStr, dayIndex(n)); i++; }
-    else if (!out.due && WEEK_WORDS.includes(`${lw} ${(words[i + 1] || '').toLowerCase()}`)) { out.due = addDays(weekStartOf(todayStr), 6); i++; } // (v55) "questa settimana": by Sunday
-    else if (!out.due && REL_DAYS[lw] != null) out.due = addDays(todayStr, REL_DAYS[lw]);
-    else if (!out.due && dayIndex(lw) >= 0 && kept.length) out.due = nextWeekday(todayStr, dayIndex(lw));
+    else if (W && !out.due && ['entro', 'by', 'bis'].includes(lw) && words[i + 1] && (dayIndex(words[i + 1]) >= 0 || REL_DAYS[words[i + 1].toLowerCase()] != null)) { const n = words[i + 1].toLowerCase(); out.due = REL_DAYS[n] != null ? addDays(todayStr, REL_DAYS[n]) : nextWeekday(todayStr, dayIndex(n)); i++; }
+    else if (W && !out.due && WEEK_WORDS.includes(`${lw} ${(words[i + 1] || '').toLowerCase()}`)) { out.due = addDays(weekStartOf(todayStr), 6); i++; } // (v55) "questa settimana": by Sunday
+    else if (W && !out.due && REL_DAYS[lw] != null) out.due = addDays(todayStr, REL_DAYS[lw]);
+    else if (W && !out.due && dayIndex(lw) >= 0 && kept.length) out.due = nextWeekday(todayStr, dayIndex(lw));
     else kept.push(w);
   }
   out.title = kept.join(' ');

@@ -3183,3 +3183,19 @@ button, a, summary { -webkit-tap-highlight-color: transparent; }
 @supports (-webkit-touch-callout: none) {
   input, select, textarea, .pl-in, .pl-sel, .pl-num { font-size: max(16px, 1em) !important; }
 }
+/* (v133) + sheet: what was read from the name; fili as cards */
+.pl-rdc { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 4px 4px 4px 14px; }
+.pl-rdc .pl-hint { margin: 6px 10px 8px 0; }
+.pl-rdt { font-size: .8rem; color: var(--muted); padding: 6px 0 0; }
+.pl-rd { display: flex; align-items: center; gap: 10px; min-height: 44px; } .pl-rd + .pl-rd { border-top: 1px dashed var(--line); }
+.pl-rdl { width: 84px; flex: none; color: var(--muted); font-size: .86rem; } .pl-rd b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pl-rdx { width: 44px; height: 44px; flex: none; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+#pl-read:empty { display: none; }
+.ch-segs { display: flex; gap: 4px; margin: 8px 0 4px; } .ch-segs i { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); } .ch-segs i.on { background: var(--c); }
+.ch-mini { display: flex; align-items: center; gap: 2px; min-height: 48px; } .ch-mini .ch-tx small { color: var(--muted); }
+.ch-mini.is-wait .ch-tx b { color: var(--muted); font-weight: 400; } .ch-mini.is-ready .ch-tx b { font-weight: 600; }
+.ch-tick { width: 44px; height: 44px; margin-left: -10px; flex: none; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--muted); }
+button.ch-tick { cursor: pointer; } .ch-tick i { width: 21px; height: 21px; box-sizing: border-box; border: 1.7px solid var(--c); border-radius: 6px; } @media (hover: hover) { button.ch-tick:hover i { background: color-mix(in srgb, var(--c) 25%, transparent); } }
+.ch-more { width: 100%; min-height: 42px; border: 0; background: none; color: var(--accent); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.ch-gap { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: .86rem; color: var(--muted); } .ch-gap span { flex: none; }
+.ch-gap select, .ch-gap input { flex: 1; min-width: 0; min-height: 42px; font: inherit; font-size: .95rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }

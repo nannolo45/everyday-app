@@ -274,6 +274,40 @@ export function setTaskDone(task, done, date = today()) {
   }
   if (done) upsert('tasks', completeTask({ ...task, checked: [] }, date), { silent: true });
   else upsert('tasks', reopenTask(task), { silent: true });
+  if (!task.repeat) (done ? advanceChain : rewindChain)(task.id);
+}
+
+// ---------- (v133) a filo that moves on by itself ----------
+// Done a thing, what comes right after it («Poi»: afterNext) goes on the plan: in the first free time, `nextGap` days
+// later (0 = straight away). Only what isn't on the plan yet, and once everything it waits for is done. Reopening
+// the thing takes that turn back, unless it was moved or answered meanwhile.
+const turnsOf = (id) => live('blocks').filter((b) => b.taskId === id && !b.stepId && b.kind !== 'prep');
+const isOverT = (id) => { const x = get('tasks', id); if (!x || x.deleted || x.done || x.archived) return true; const bs = turnsOf(id); return bs.length > 0 && bs.every((b) => outcomeOf(b) === 'done'); };
+const nextInChain = (id) => live('tasks').filter((y) => !y.done && !y.repeat && !y.archived && (y.after || []).includes(id) && (y.afterNext || []).includes(id));
+export function planFrom(task, date) {
+  const s = planSettings(); const need = minutesLeft(task);
+  for (let i = 0; i < 21; i++) {
+    const d = addDays(date, i); const [h0, h1] = autoHoursFor(d); if (placeHours(task)) return planTask(task, d);
+    const at = freeSlot(busyOn(d), need, { from: Math.max(h0, d === today() ? nowMinutes() : 0) + leadOf(task), dayStart: s.dayStart, dayEnd: h1, snap: s.snap });
+    if (at != null && at + need <= h1) return planTask(task, d, at);
+  }
+  return null;
+}
+function advanceChain(id) {
+  const x = get('tasks', id); let shown = null;
+  for (const y of nextInChain(id)) {
+    if (!(y.after || []).every(isOverT)) continue;
+    let b = turnsOf(y.id).filter((q) => !outcomeOf(q)).sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : p.start - q.start))[0];
+    if (!b) { b = planFrom(y, addDays(today(), Math.max(0, Number(y.nextGap) || 0))); if (b) b = upsert('blocks', { ...get('blocks', b.id), chainOf: id, chainAt: `${b.date} ${b.start}` }, { silent: true }); }
+    if (b) shown ||= { y, b };
+  }
+  if (!shown) return;
+  const undo = () => { const d = turnsOf(id).filter((q) => outcomeOf(q) === 'done').sort((p, q) => (p.date < q.date ? 1 : -1))[0]; if (d) setOutcome(d, null); if (get('tasks', id)?.done) setTaskDone(get('tasks', id), false); changed(); };
+  // after the tap's own message, which this one replaces
+  setTimeout(() => toast(t('ch_nowTurn', x.title, shown.y.title, relDay(shown.b.date), fmtTime(shown.b.start)), 7000, [{ label: t('undo'), run: undo }]), 0);
+}
+function rewindChain(id) {
+  for (const y of nextInChain(id)) for (const b of turnsOf(y.id)) if (b.chainOf === id && !outcomeOf(b) && !b.startedAt && b.chainAt === `${b.date} ${b.start}`) remove('blocks', b.id);
 }
 
 export function newBlock(fields) {
@@ -538,6 +572,7 @@ export function setOutcome(block, outcome, { steps = true } = {}) {
       if (done && (!task.due || task.due <= b.date)) upsert('tasks', completeTask(task, b.date < today() ? today() : b.date), { silent: true });
     } else if (Boolean(task.done) !== done) setTaskDone(task, done);
   }
+  if (task && isEvent(task) && !task.repeat && b.kind !== 'prep' && prev !== (outcome || null)) { if (outcome === 'done') { if (isOverT(task.id)) advanceChain(task.id); } else if (prev === 'done') rewindChain(task.id); }
   if (prev !== (outcome || null)) {
     if (prev) undoRules(b, prev);
     if (outcome) fireRules(get('blocks', b.id), outcome);

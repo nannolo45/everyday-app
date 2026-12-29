@@ -47,7 +47,7 @@ import { setLowPref } from './lowstock.js';
 import { countToast, firstFreeStart, moveBlockTo, openConflictChoice, openDropOn, placeItem, unplanToPane, openFixChoice } from './placing.js';
 import { currentView, pwFolded, setPwFolded, unmarkedToday } from './views/planner.js';
 import { graphClick } from './graph.js';
-import { scClick } from './views/scaletta.js';
+import { scClick, scChange } from './views/scaletta.js';
 import { mpClick, mpDragged } from './views/mappa.js';
 import { calOpen, closeCal, openCal } from './datepick.js';
 import { openTaskView, openView } from './viewcard.js';
@@ -144,6 +144,7 @@ view.addEventListener('input', (e) => {
 view.addEventListener('change', (e) => {
   const el = e.target;
   const { action, id } = el.dataset;
+  if (scChange(el)) return; // (v133) a filo's name, a step's turn
   if (action === 'low-pref') { setLowPref(el.value); changed(); return; } // (v73) shared with Ricette
   if (action === 'task-done') {
     const task = get('tasks', id);
