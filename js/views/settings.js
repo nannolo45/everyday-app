@@ -20,6 +20,7 @@ import { THEMES, themeChoice } from '../theme.js';
 import { shopsList } from './shop.js';
 import { taskGroupsCfg } from './tasks.js';
 import { TIME24 } from '../widgets.js';
+import { updater } from '../appupdate.js';
 import { gcalSection, ghConnected } from '../connections.js';
 import { classic } from './impegni.js';
 
@@ -320,7 +321,7 @@ export function settingsHtml(s, msg) {
     ${Object.entries(pages).map(([k, p]) => row(`#/settings/${k}`, p.icon, p.title, p.sub)).join('')}
     ${row(`guide-${getLang() === 'it' ? 'it' : 'en'}.html`, '📖', t('guide'), t('guideSub'))}
   </nav>
-  <p class="version">${esc(t('appName'))} ${APP_VERSION}</p>`;
+  <p class="version">${esc(t('appName'))} ${APP_VERSION}${updater() ? ` · <button class="link-btn" type="button" data-action="app-update">${esc(t('au_check'))}</button>` : ''}</p>`;
 }
 
 export function currentViewDefault() { const v = state.settings.defaultView || 'day'; return VIEWS.includes(v) ? v : 'day'; }

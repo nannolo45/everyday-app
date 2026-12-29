@@ -17,6 +17,9 @@ android {
         def appVersion = (new File(rootProject.projectDir, '../../js/core.js').text =~ /APP_VERSION = 'v(\d+)'/)[0][1]
         versionCode appVersion.toInteger()
         versionName "v${appVersion}"
+        // The native part's own number (apk/native.json): raise it only when the Android code changes.
+        def nativeBuild = new groovy.json.JsonSlurper().parse(new File(rootProject.projectDir, '../native.json')).build
+        buildConfigField 'int', 'NATIVE_BUILD', nativeBuild.toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -24,6 +27,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures { buildConfig = true }
     // Signing key: apk/keystore.properties (not in git) points at the keystore and its passwords.
     // The same key must sign every version, or Android refuses to install the update over the old one.
     def ksFile = new File(rootProject.projectDir, '../keystore.properties')

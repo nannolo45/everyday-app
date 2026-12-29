@@ -56,6 +56,7 @@ import { agendaAdd, agendaPlan, onDayTasks, keepFix, keepGhost, openGapFits, pla
 import { leaveShop, onSorted, openShopInfo, setListMode, shareShopList, shopAdd, shopChange, shopClick, shopName } from './views/shop.js';
 import { openTaskTools, taskFilter } from './views/tasks.js';
 import { clearSearch, syncDateText, tidyTime } from './widgets.js';
+import { checkAppUpdate, startAppUpdates } from './appupdate.js';
 import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, showUpdateBar, wipeLocalData } from './connections.js';
 
 view.addEventListener('focusout', () => setTimeout(() => {
@@ -550,6 +551,7 @@ view.addEventListener('click', (e) => {
     case 'pal-off': saveSettings({ palestraRepo: '', palestraToken: '' }).then(() => { ui.palMsg = ''; render(); }); break;
     case 'ric-off': saveSettings({ ricetteRepo: '', ricetteToken: '' }).then(() => { ui.ricMsg = ''; render(); }); break;
     case 'export': exportData(); break;
+    case 'app-update': checkAppUpdate(true); break;
     default: break;
   }
 });
@@ -797,7 +799,9 @@ async function boot() {
     gcalTick({ onDone: gcalDone });
   }, 60_000);
   // New versions: the service worker installs them in the background; then a bar offers to reload.
-  // (v132) in the Android app the files are inside the APK: no service worker, no update bar.
+  // (v132) in the Android app the files are inside the APK: no service worker;
+  // (v134) appupdate.js downloads new versions instead.
+  startAppUpdates();
   if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
     const had = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) showUpdateBar(); });
