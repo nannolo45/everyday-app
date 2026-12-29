@@ -24,3 +24,13 @@ The app updates itself (js/appupdate.js, WebVersions.java, WebBundle.java):
   the APK, attach it to a GitHub release, and put its `url` (`https://github.com/nannolo45/everyday-app/releases/download/…`)
   and `sha256` in `native.json`. Installed apps then offer it; Android asks to confirm the install.
   Set `url` and `sha256` only once the release exists. They describe the APK, so filling them in doesn't change it.
+
+## Reminders and widget
+
+Android can't look inside the web app while it's closed, so js/phone.js gives it a small copy of the plan after every
+change (Snapshot.java): the reminders of the next 14 days and the list of each day of the next 7.
+
+- **Reminders.java**: one exact alarm at a time; Fatto works without opening the app, Inizia and Posticipa open it.
+- **TodayWidget.java**: today's list, with ticks and a + that opens the app.
+- What is tapped while the app is closed waits on the phone; the web app applies it (and syncs it) when it's next open.
+- Reminders come either from here or from Google Calendar (`via` in config/reminders), never both.

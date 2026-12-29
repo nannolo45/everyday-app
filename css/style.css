@@ -3199,3 +3199,7 @@ button.ch-tick { cursor: pointer; } .ch-tick i { width: 21px; height: 21px; box-
 .ch-more { width: 100%; min-height: 42px; border: 0; background: none; color: var(--accent); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
 .ch-gap { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: .86rem; color: var(--muted); } .ch-gap span { flex: none; }
 .ch-gap select, .ch-gap input { flex: 1; min-width: 0; min-height: 42px; font: inherit; font-size: .95rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+/* (v136) reminders and widget of the Android app */
+.set-phone .card { padding: 16px; margin-bottom: 14px; }
+.set-phone .card > :first-child { margin-top: 0; }
+.set-phone .rm-kinds { margin-top: 8px; }

@@ -88,6 +88,15 @@ export function sha1(text) {
 const short = (s) => sha1(s).slice(0, 10);
 const blockHash = (b, remind = null, leg = 0) => short(JSON.stringify([b.title, b.date, b.start, b.minutes, b.outcome === 'partial' ? 'p' : Boolean(b.done), b.notes || '', b.kind || '', remind, leg]));
 
+// How many minutes before its start a block is announced; -1 = never. `leg`: the trip it starts with, `cfg`: config/reminders.
+export function remindMinutes(b, x, leg, cfg) {
+  if (b.done || b.outcome) return -1;
+  const own = b.remind ?? x?.remind;
+  if (own == null) { const kind = leg > 0 ? 'leave' : isEventTask(x) || x?.appt ? 'appt' : 'rest'; if (cfg[kind] === false) return -1; }
+  const m = own ?? cfg.default ?? 10;
+  return Number.isFinite(Number(m)) ? Number(m) : 10;
+}
+
 // A block that starts with a "Get there" leg is one Google event from the moment you leave.
 export function legMinutes(b, task) {
   if (!task || b.stepId || b.kind === 'prep') return 0;
@@ -259,13 +268,8 @@ export async function run({ g, now = new Date() }) {
   const tasks = new Map(live('tasks').map((x) => [x.id, x]));
   const cfg = get('config', 'reminders')?.value || {};
   const legOf = (b) => Math.max(0, legMinutes(b, tasks.get(b.taskId)));
-  const remindOf = (b) => {
-    if (b.done || b.outcome) return -1;
-    const x = tasks.get(b.taskId); const own = b.remind ?? x?.remind;
-    if (own == null) { const kind = legOf(b) > 0 ? 'leave' : isEventTask(x) || x?.appt ? 'appt' : 'rest'; if (cfg[kind] === false) return -1; }
-    const m = own ?? cfg.default ?? 10;
-    return Number.isFinite(Number(m)) ? Number(m) : 10;
-  };
+  // (v136) when the Android app sends the reminders itself, Google's events carry none
+  const remindOf = (b) => (cfg.via === 'app' ? -1 : remindMinutes(b, tasks.get(b.taskId), legOf(b), cfg));
   const when = (date, from, to) => ({
     start: { dateTime: localDateTime(date, from), timeZone: tz },
     end: to >= 1440 ? { dateTime: localDateTime(addDays(date, 1), to - 1440), timeZone: tz } : { dateTime: localDateTime(date, to), timeZone: tz },

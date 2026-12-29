@@ -26,6 +26,7 @@ import { applyTravel, hereNow, isTravelStep, ownMinutes, realSteps, scheduleTrav
 import { MODE_ICON, MODES as TRAVEL_MODES, norm, searchAddress } from './travel.js';
 import { impBadge, invTag } from './views/planner.js';
 import { remindDefault, remindLabel, REMINDS } from './views/settings.js';
+import { remindByApp } from './phone.js';
 import { K, readerList, readerTrips, RICETTE_SHOP, SH, shopAdd, shopName, shopReader, tripRowsHtml } from './views/shop.js';
 import { cardRowsIn, fixOcc, skipOcc, slotOptions, toFix } from './weekpick.js';
 import { openPlus, openPlusEdit } from './plus.js';
@@ -1799,7 +1800,7 @@ export function openTask(task, draft = null, opts = {}) {
 
 export function remindField(x) {
   return `<label>🔔 ${esc(t('remind'))}<select name="remind"><option value="">${esc(t('remindUseDefault', remindLabel(remindDefault())))}</option>${REMINDS.map((m) => `<option value="${m}" ${x.remind === m ? 'selected' : ''}>${esc(remindLabel(m))}</option>`).join('')}</select>
-    <small>${esc(get('gcal', 'status') ? t('remindViaGcal') : t('remindNeedsGcal'))}</small></label>`;
+    <small>${esc(t(remindByApp() ? 'ph_viaAppShort' : get('gcal', 'status') ? 'remindViaGcal' : 'remindNeedsGcal'))}</small></label>`;
 }
 
 // Tasks a rule can add: your to-dos and small steps, not meal types, and not the task itself.

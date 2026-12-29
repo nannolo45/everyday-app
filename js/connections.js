@@ -9,7 +9,7 @@ import { COLLECTIONS, get, live, remove, replaceCollection, resetSharedSettings,
 import { isConfigured, pauseSync, resumeSync, testConnection } from './sync.js';
 import { updater } from './appupdate.js';
 import { gcalKeys, gcalReady, gcalRunning, gcalSyncNow } from './gcal.js';
-import { remindDefault, remindLabel, remindOn, REMINDS } from './views/settings.js';
+import { remindByApp, remindSettingsHtml } from './phone.js';
 
 // (v132) The Google keys, kept on this device: the sync runs in the app (no GitHub workflow any more).
 function gcalKeysForm(open) {
@@ -42,9 +42,7 @@ export function gcalSection() {
     ${!ready ? `<p class="notice warn-amber">${esc(t('gcalNeedsKeys'))}</p>` : ''}
     ${msg}
     <label class="check"><input type="checkbox" id="show-events" ${state.settings.showEvents === false ? '' : 'checked'}> ${esc(t('showEvents'))}</label>
-    <label>🔔 ${esc(t('remindDefault'))}<select id="remind-default">${REMINDS.map((m) => `<option value="${m}" ${m === remindDefault() ? 'selected' : ''}>${esc(remindLabel(m))}</option>`).join('')}</select>
-      ${small('remindHint')}</label>
-    <div class="rm-kinds" role="group" aria-label="${esc(t('remindKinds'))}">${['leave', 'appt', 'rest'].map((k) => `<label class="check"><input type="checkbox" data-remind="${k}" ${remindOn(k) ? 'checked' : ''}> ${esc(t(`remind_${k}`))}</label>`).join('')}</div>
+    ${remindByApp() ? `<p class="hint">${esc(t('ph_viaApp'))} <button class="linkish" type="button" data-action="remind-google">${esc(t('ph_backToG'))}</button></p>` : remindSettingsHtml()}
     ${ready ? `<div class="button-row"><button class="btn small" type="button" data-action="gcal-now" ${gcalRunning() ? 'disabled' : ''}>${esc(t(gcalRunning() ? 'gcalRunning' : 'gcalNow'))}</button>
       <button class="btn small ghost" type="button" data-action="gcal-remove">${esc(t('gcalRemove'))}</button></div>
     ${hint('gcalRemoveHint')}` : ''}
