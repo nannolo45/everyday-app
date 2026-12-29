@@ -24,8 +24,10 @@ public class TodayWidget extends AppWidgetProvider {
 
     private static final String TICK = "io.github.nannolo45.everyday.TICK";
     // Heights in dp, as in widget_today.xml and widget_row.xml.
-    private static final int FRAME = 112;
+    private static final int FRAME = 56; // padding and title
+    private static final int ADD = 48;
     private static final int ROW = 46;
+    private static final int NOTE = 38;
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
@@ -54,12 +56,19 @@ public class TodayWidget extends AppWidgetProvider {
     }
 
     private static void draw(Context ctx, AppWidgetManager wm, int widget) {
-        // Portrait height: the taller of the two Android gives.
-        int height = wm.getAppWidgetOptions(widget).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
-        wm.updateAppWidget(widget, build(ctx, height > 0 ? Math.max(1, (height - FRAME) / ROW) : 4));
+        // Android gives two heights: the smaller is for landscape, the larger for portrait.
+        Bundle o = wm.getAppWidgetOptions(widget);
+        int low = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+        int high = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        if (high <= 0) high = low > 0 ? low : FRAME + ADD + 4 * ROW;
+        RemoteViews portrait = build(ctx, high);
+        wm.updateAppWidget(widget, low <= 0 || low == high ? portrait : new RemoteViews(build(ctx, low), portrait));
     }
 
-    static RemoteViews build(Context ctx, int room) {
+    static RemoteViews build(Context ctx, int height) {
+        boolean add = height >= FRAME + ADD + ROW; // too short for both: the list matters more than the field
+        int free = height - FRAME - (add ? ADD : 0);
+        int room = Math.max(1, free / ROW);
         Snapshot s = new Snapshot(ctx);
         JSONObject data = s.read();
         JSONObject days = data.optJSONObject("days");
@@ -67,6 +76,7 @@ public class TodayWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_today);
         v.setTextViewText(R.id.widget_title, Snapshot.word(data, "today", ctx.getString(R.string.widget_today)));
         v.setTextViewText(R.id.widget_add, Snapshot.word(data, "add", ctx.getString(R.string.widget_add)));
+        v.setViewVisibility(R.id.widget_add, add ? View.VISIBLE : View.GONE);
         v.setOnClickPendingIntent(R.id.widget_head, Reminders.open(ctx, "open", ""));
         v.setOnClickPendingIntent(R.id.widget_add, Reminders.open(ctx, "add", ""));
         v.removeAllViews(R.id.widget_rows);
@@ -94,12 +104,12 @@ public class TodayWidget extends AppWidgetProvider {
 
         // What doesn't fit: the done ones go first, then the last of the day.
         List<JSONObject> show = all.size() <= room ? all : open;
-        int fits = show.size() <= room ? show.size() : Math.max(1, room - 1);
+        int fits = show.size() <= room ? show.size() : Math.max(1, (free - NOTE) / ROW);
         for (int i = 0; i < fits; i++) v.addView(R.id.widget_rows, row(ctx, show.get(i)));
         String note = "";
         if (day == null) note = Snapshot.word(data, "old", ctx.getString(R.string.widget_old));
         else if (all.isEmpty()) note = Snapshot.word(data, "empty", "");
-        else if (show.size() > fits) note = Snapshot.word(data, "more", "+{n}").replace("{n}", String.valueOf(show.size() - fits));
+        else if (show.size() > fits && free >= fits * ROW + NOTE) note = Snapshot.word(data, "more", "+{n}").replace("{n}", String.valueOf(show.size() - fits));
         v.setTextViewText(R.id.widget_note, note);
         v.setViewVisibility(R.id.widget_note, note.isEmpty() ? View.GONE : View.VISIBLE);
         v.setOnClickPendingIntent(R.id.widget_note, Reminders.open(ctx, "open", ""));
@@ -110,9 +120,13 @@ public class TodayWidget extends AppWidgetProvider {
         String id = r.optString("id");
         boolean done = r.optBoolean("done");
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
-        v.setTextViewText(R.id.row_title, r.optString("title"));
-        v.setInt(R.id.row_title, "setPaintFlags", done ? Paint.STRIKE_THRU_TEXT_FLAG | Paint.ANTI_ALIAS_FLAG : Paint.ANTI_ALIAS_FLAG);
-        v.setTextColor(R.id.row_title, ctx.getColor(done ? R.color.widget_soft : R.color.widget_ink));
+        // Two titles with their colours in the layout: a colour set from here would stay the same when the phone
+        // switches between light and dark.
+        int title = done ? R.id.row_title_done : R.id.row_title;
+        v.setViewVisibility(R.id.row_title, done ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.row_title_done, done ? View.VISIBLE : View.GONE);
+        v.setTextViewText(title, r.optString("title"));
+        if (done) v.setInt(title, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG | Paint.ANTI_ALIAS_FLAG);
         v.setTextViewText(R.id.row_sub, r.optString("sub"));
         v.setViewVisibility(R.id.row_sub, r.optString("sub").isEmpty() ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.row_time, r.optString("time"));

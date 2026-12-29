@@ -38,6 +38,16 @@
                 android:textSize="15sp" />
 
             <TextView
+                android:id="@+id/row_title_done"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_soft"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/row_sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
