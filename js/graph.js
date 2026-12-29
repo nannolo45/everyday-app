@@ -143,7 +143,7 @@ function newTodo(title, from, minutes = 30) {
 export function createFrom(fromId, k, title, ready = null) {
   const F = node(fromId);
   // (v97) from a step not on the plan yet (the Scaletta): only before / after, also not planned
-  if (F?.kind === 'task' && (k === 'poi' || k === 'req')) { const n = newTodo(title, F.x, ready?.minutes || 30); if (k === 'poi') addAfter(n, F.x, false); else addAfter(F.x, n, false); toast(t('gr_made', `${LT[k].i} ${lname(k)}`, title)); changed(); return n; }
+  if (F?.kind === 'task' && (k === 'poi' || k === 'req')) { const n = newTodo(title, F.x, ready?.minutes || 30); if (k === 'poi') addAfter(n, F.x, true); else addAfter(F.x, n, false); toast(t('gr_made', `${LT[k].i} ${lname(k)}`, title)); changed(); return n; }
   if (!F || F.kind !== 'block') return null; const x = F.x; const b = F.b; const s = planSettings();
   if (!x) { toast(t('gr_needTask')); return null; }
   if (k === 'ok' || k === 'ko' || k === 'miss') {
