@@ -57,6 +57,7 @@ import { leaveShop, onSorted, openShopInfo, setListMode, shareShopList, shopAdd,
 import { openTaskTools, taskFilter } from './views/tasks.js';
 import { clearSearch, syncDateText, tidyTime } from './widgets.js';
 import { checkAppUpdate, startAppUpdates } from './appupdate.js';
+import { addWidget, remindByGoogle, setPhoneReminders, startPhone } from './phone.js';
 import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, showUpdateBar, wipeLocalData } from './connections.js';
 
 view.addEventListener('focusout', () => setTimeout(() => {
@@ -178,6 +179,7 @@ view.addEventListener('change', (e) => {
   if (el.id === 'tray-sort') { saveSettings({ traySort: el.value }); render(); return; }
   if (el.id === 'trip-mode') { upsert('config', { id: 'shopping', value: { ...(get('config', 'shopping')?.value || {}), tripMode: el.value } }); changed(); }
   if (el.dataset.remind) { upsert('config', { id: 'reminders', value: { ...(get('config', 'reminders')?.value || {}), [el.dataset.remind]: el.checked } }); changed(); return; }
+  if (el.id === 'phone-remind') { setPhoneReminders(el.checked).then((on) => { el.checked = on; }); return; }
   if (el.id === 'remind-default') { upsert('config', { id: 'reminders', value: { ...(get('config', 'reminders')?.value || {}), default: Number(el.value) } }); changed(); }
   if (el.form?.id === 'assign-opts') {
     saveSettings({ maxLoad: Number(el.form.maxLoad.value) || 8, freeWeekends: el.form.freeWeekends.checked });
@@ -467,6 +469,8 @@ view.addEventListener('click', (e) => {
     case 'now-left': { const b = get('blocks', id); if (b) { setStepOutcome(b, btn.dataset.step, 'done'); toast(t('goodTrip')); changed(); } break; }
     case 'now-done': { const b = get('blocks', id); if (b && runningBlock()?.id === id) finishTimer(); else if (b) { if (trySetBlockDone(b, true)) { changed(); countToast(id); } else changed(); } break; }
     case 'now-move': { const b = get('blocks', id); const x = b && get('tasks', b.taskId); if (b && x && !classic()) openWeekGrid(x, { block: b, onClose: () => { modal.close(); render(); } }); else if (b) openBlock(b); break; } // (v81) the same Sposta everywhere
+    case 'phone-widget': addWidget(); break;
+    case 'remind-google': remindByGoogle(); break;
     case 'reflow-undo': undoReflow(); break;
     case 'reflow-ok': ui.reflow = null; render(); break;
     case 'templates': openTemplatesMenu(); break;
@@ -803,6 +807,7 @@ async function boot() {
   // (v132) in the Android app the files are inside the APK: no service worker;
   // (v134) appupdate.js downloads new versions instead.
   startAppUpdates();
+  startPhone(); // (v136) reminders and widget of the Android app
   if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
     const had = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) showUpdateBar(); });

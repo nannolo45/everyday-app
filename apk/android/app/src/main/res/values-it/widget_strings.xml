@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Oggi</string>
+    <string name="widget_about">La lista di oggi: spunti le cose e ne aggiungi di nuove</string>
+    <string name="widget_today">Oggi</string>
+    <string name="widget_add">Cosa devi fare?</string>
+    <string name="widget_old">Apri Everyday per vedere la lista</string>
+</resources>

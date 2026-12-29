@@ -21,6 +21,7 @@ import { shopsList } from './shop.js';
 import { taskGroupsCfg } from './tasks.js';
 import { TIME24 } from '../widgets.js';
 import { updater } from '../appupdate.js';
+import { phone, phoneSettingsHtml, remindByApp } from '../phone.js';
 import { gcalSection, ghConnected } from '../connections.js';
 import { classic } from './impegni.js';
 
@@ -273,6 +274,7 @@ export function settingsHtml(s, msg) {
     day: { icon: '☀️', title: t('myDay'), sub: `${fmtTime((s.dayStart ?? 6) * 60)}–${fmtTime((s.dayEnd ?? 23) * 60)} · ${t('maxLoadShort', s.maxLoad ?? 8)}`, body: v2 ? dayPage : dayCard },
     ...(v2 ? { planner: { icon: '📅', title: t('tabPlan'), sub: `${t(`ps_${planStyle()}`).split(' (')[0]} · ${t(`v_${currentViewDefault()}`)}`, body: plannerPage } } : {}),
     travel: { icon: '🚌', title: t('travelSettings'), sub: [travelCfg().home || t('noHomeYet'), `${MODE_ICON[travelCfg().mode] || ''} ${t(`tm_${travelCfg().mode}`)}`].join(' · '), body: v2 ? travelCard + travelMore : travelCard },
+    ...(phone() ? { phone: { icon: '🔔', title: t('ph_title'), sub: t(s.phoneRemind && remindByApp() ? 'ph_subOn' : 'ph_subOff'), body: phoneSettingsHtml() } } : {}),
     cats: { icon: '🏷', title: t('categories'), sub: t('nCategories', categories().length), body: cats },
     shops: { icon: '📍', title: t('placesTitle'), sub: t('nPlaces', allPlaces().length, shopsList().length), body: shops },
     adv: { icon: '⚙', title: t('advanced'), sub: v2 ? t('advancedSub2') : t('advancedSub'), body: advanced },
