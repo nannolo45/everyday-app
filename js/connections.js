@@ -7,6 +7,7 @@ import { today } from './plan.js';
 import { cancelScheduledSync, render, runSync } from './shell.js';
 import { COLLECTIONS, get, live, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, state, upsert } from './store.js';
 import { isConfigured, pauseSync, resumeSync, testConnection } from './sync.js';
+import { updater } from './appupdate.js';
 import { gcalKeys, gcalReady, gcalRunning, gcalSyncNow } from './gcal.js';
 import { remindDefault, remindLabel, remindOn, REMINDS } from './views/settings.js';
 
@@ -163,7 +164,10 @@ export async function savePalestra(form) {
 export function exportData() {
   const data = {};
   for (const c of COLLECTIONS) data[c] = state[c];
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const text = JSON.stringify(data, null, 2);
+  const native = updater(); // (v134) the Android app's web view can't download: Android's «Save as…» instead
+  if (native) { native.saveFile({ name: `everyday-backup-${today()}.json`, text }).catch(() => toast(t('au_saveFail'))); return; }
+  const blob = new Blob([text], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `everyday-backup-${today()}.json`;
@@ -187,11 +191,12 @@ export function handleShortcut() {
   if (go === 'meal') setTimeout(() => openMealPick(today()), 50);
 }
 
-export function showUpdateBar() {
+// (v134) the Android app passes its own text, button and action (appupdate.js).
+export function showUpdateBar({ text = t('newVersion'), label = t('reloadNow'), act = () => location.reload() } = {}) {
   if ($('.update-bar')) return;
   const bar = document.createElement('div');
   bar.className = 'update-bar';
-  bar.innerHTML = `<span>${esc(t('newVersion'))}</span><button class="btn small primary" type="button">${esc(t('reloadNow'))}</button>`;
-  bar.querySelector('button').addEventListener('click', () => location.reload());
+  bar.innerHTML = `<span>${esc(text)}</span><button class="btn small primary" type="button">${esc(label)}</button>`;
+  bar.querySelector('button').addEventListener('click', (e) => act(bar, e.currentTarget));
   document.body.append(bar);
 }
