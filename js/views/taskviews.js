@@ -6,22 +6,20 @@ import { t } from '../i18n.js';
 import { outcomeOf, taskIcon } from '../model.js';
 import { addDays, fmtDur, fmtTime, nowMinutes, parseDate, today } from '../plan.js';
 import { get, live, state } from '../store.js';
-import { vmSeg } from '../viewmenu.js';
 import { boxesHtml } from '../boxes.js';
 
 export const TVIEWS = ['list', 'boxes', 'kanban', 'matrix', 'habit'];
 const ICON = { list:'☰', boxes:'▤', kanban:'▥', matrix:'⊞', habit:'▦' };
+// (v138) each saved view keeps its own layout (impegni.js, lookOf); this is the one for a view that never chose
 export const taskView = () => (TVIEWS.includes(state.settings.taskView) ? state.settings.taskView : 'list');
-export function tvItems(routineList) {
-  return TVIEWS.map((k) => ({ k, icon:`<span class="pv-ic" aria-hidden="true">${ICON[k]}</span>`, label:t(`tv_${k}`), sub:t(`tv_${k}Sub`), off:k === 'habit' && !routineList ? t('tv_habitOff') : '' }));
-}
-export function tvOptions(k) {
-  if (k === 'boxes') return ''; // (v121) the grouping is the switch above the boxes
-  if (k === 'kanban') return vmSeg(t('tv_cols'), 'tv-kby', state.settings.kanbanBy === 'cat' ? 'cat' : 'state', [['state', t('tv_byState')], ['cat', t('tv_byCat')]]);
-  if (k === 'matrix') return vmSeg(t('tv_urgent'), 'tv-urg', state.settings.urgDays === 7 ? 7 : 2, [[2, t('tv_2d')], [7, t('tv_1w')]]);
-  if (k === 'habit') return vmSeg(t('tv_days'), 'tv-hdays', state.settings.habitDays === 14 ? 14 : 7, [[7, '7'], [14, '14']]);
-  if (k === 'list') return vmSeg(t('tv_rows'), 'tv-rows', state.settings.rowsCompact === true ? 'c' : 'n', [['n', t('tv_rowsN')], ['c', t('tv_rowsC')]]); // (v118)
-  return '';
+export const layIcon = (k) => `<span class="pv-ic" aria-hidden="true">${ICON[k]}</span>`;
+// the small options of a layout: [label, setting, the value now, [[value, label, what it saves]]]
+export function layOption(k) {
+  const S = state.settings;
+  if (k === 'matrix') return [t('tv_urgent'), 'urgDays', S.urgDays === 7 ? 7 : 2, [[2, t('tv_2d')], [7, t('tv_1w')]]];
+  if (k === 'habit') return [t('tv_days'), 'habitDays', S.habitDays === 14 ? 14 : 7, [[7, '7'], [14, '14']]];
+  if (k === 'list') return [t('tv_rows'), 'rowsCompact', S.rowsCompact === true ? 1 : 0, [[0, t('tv_rowsN')], [1, t('tv_rowsC')]]]; // (v118)
+  return null;
 }
 
 // ---------- the state of a thing, from its blocks ----------
@@ -37,24 +35,26 @@ export function stateOf(x) {
 const pendBlock = (x) => blocksOf(x).filter((b) => !outcomeOf(b) && isOver(b)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
 const nextBlock = (x) => blocksOf(x).filter((b) => !outcomeOf(b) && !isOver(b)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start))[0];
 const colorOf = (x) => catColor(catsOf(x)[0]) || 'var(--line)';
-const byCat = () => state.settings.taskView === 'kanban' && state.settings.kanbanBy === 'cat';
-function card(x, st) {
+function card(x, st, noCat = false) {
   const pb = st === 'pend' ? pendBlock(x) : null; const nb = st === 'planned' ? nextBlock(x) : null;
   const meta = [pb ? `${relDay(pb.date)} ${fmtTime(pb.start)}` : nb ? `${relDay(nb.date)} ${fmtTime(nb.start)}` : x.due ? t('kbDue', relDay(x.due)) : '', fmtDur(x.minutes || 30)].filter(Boolean).join(' · ');
-  const c0 = catsOf(x)[0]; const tag = c0 && !byCat() ? `<span class="kb-tag">${esc(catName(get('categories', c0)))}</span>` : '';
+  const c0 = catsOf(x)[0]; const tag = c0 && !noCat ? `<span class="kb-tag">${esc(catName(get('categories', c0)))}</span>` : '';
   const acts = pb ? `<span class="kb-a"><button type="button" data-action="behind-done" data-id="${esc(pb.id)}">✓ ${esc(t('esDone'))}</button><button type="button" data-action="behind-fail" data-id="${esc(pb.id)}" title="${esc(t('esFail'))}" aria-label="${esc(t('esFail'))}">✕</button></span>` : '';
   return `<div class="kb-c${st === 'pend' ? ' pend' : ''}${st === 'done' ? ' done' : ''}" style="--c:${esc(colorOf(x))}" data-kid="${esc(x.id)}" data-kst="${esc(st)}"${x.repeat ? ' data-krep="1"' : ''}><button type="button" class="kb-t" data-action="task-view" data-id="${esc(x.id)}"><b>${st === 'done' ? '✓ ' : x.repeat ? '↻ ' : taskIcon(x)}${esc(x.title)}</b><small>${esc(meta)}</small>${tag}</button>${acts}</div>`;
 }
 // (v137) a column has its own colour: a tint, a pill with its name, how many things and how long they take; ＋ at the
 // bottom adds one there (not where things only end up: Da segnare, Fatte)
 const ST_COLOR = { toplan:'var(--muted)', planned:'var(--accent)', pend:'var(--warn)', done:'var(--green)' };
-const col = (title, list, st, extra = '', key = st, color = ST_COLOR[st]) => { const min = list.reduce((n, x) => n + (x.minutes || 30), 0); return `<section class="kb-col${extra}" data-kcol="${esc(key || '')}" style="--k:${esc(color)}"><h4><span class="kb-pill"><i></i>${esc(title)}</span><small>${list.length}${list.length && st !== 'done' ? ` · ${esc(fmtDur(min))}` : ''}</small></h4>${list.slice(0, 40).map((x) => card(x, st || stateOf(x))).join('')}${list.length > 40 ? `<p class="kb-e">${esc(t('nMore', list.length - 40))}</p>` : ''}${['pend', 'done'].includes(st) ? (list.length ? '' : '<p class="kb-e">—</p>') : `<button type="button" class="kb-add" data-action="kb-add" data-id="${esc(key)}">＋ ${esc(t('kb_add'))}</button>`}</section>`; };
+const col = (title, list, st, extra = '', key = st, color = ST_COLOR[st], noCat = false, add = key) => { const min = list.reduce((n, x) => n + (x.minutes || 30), 0); return `<section class="kb-col${extra}" ${key ? ` data-kcol="${esc(key)}"` : ''} style="--k:${esc(color)}"><h4><span class="kb-pill"><i></i>${esc(title)}</span><small>${list.length}${list.length && st !== 'done' ? ` · ${esc(fmtDur(min))}` : ''}</small></h4>${list.slice(0, 40).map((x) => card(x, st || stateOf(x), noCat)).join('')}${list.length > 40 ? `<p class="kb-e">${esc(t('nMore', list.length - 40))}</p>` : ''}${!add || ['pend', 'done'].includes(st) ? (list.length ? '' : '<p class="kb-e">—</p>') : `<button type="button" class="kb-add" data-action="kb-add" data-id="${esc(add)}">＋ ${esc(t('kb_add'))}</button>`}</section>`; };
 
-export function kanbanHtml(list, done) {
+// by: what the columns are. State and category are the ones you can drag between; any other grouping (groups: from
+// groupsOf) has a column per group.
+export function kanbanHtml(list, done, by, groups) {
   const open = list.filter((x) => !x.done);
-  if (state.settings.kanbanBy === 'cat') {
+  if (by !== 'cat' && by !== 'state') return `<div class="kb">${groups.map((g) => col(g.label, g.list, null, '', '', g.color, false, g.add)).join('')}</div>`;
+  if (by === 'cat') {
     const by = new Map(); for (const x of open) { const c = catsOf(x)[0] || ''; if (!by.has(c)) by.set(c, []); by.get(c).push(x); }
-    return `<div class="kb kb-cat">${[...by.entries()].map(([c, l]) => col(c ? catName(get('categories', c)) : t('noCategory'), l, null, '', `cat:${c}`, catColor(c) || 'var(--muted)')).join('')}</div>`;
+    return `<div class="kb kb-cat">${[...by.entries()].map(([c, l]) => col(c ? catName(get('categories', c)) : t('noCategory'), l, null, '', `cat:${c}`, catColor(c) || 'var(--muted)', true)).join('')}</div>`;
   }
   const g = { toplan:[], planned:[], pend:[] }; for (const x of open) g[stateOf(x)]?.push(x);
   const fin = [...done, ...list.filter((x) => x.done)].slice(0, 30);
@@ -90,14 +90,14 @@ export function habitHtml(list) {
 }
 
 // ---------- (v121) Riquadri: the open things in boxes, per categoria · per quando · per durata ----------
-export function boxesView(list) {
+export function boxesView(list, by, groups) {
   const open = list.filter((x) => !x.done);
-  const es = open.map((x) => {
+  const entry = (x) => {
     const st = stateOf(x); const nb = st === 'planned' ? nextBlock(x) : null; const pb = st === 'pend' ? pendBlock(x) : null; const b = nb || pb;
     const kind = x.repeat ? 'turn' : b ? 'planned' : x.due ? 'due' : 'none';
     const tag = x.repeat ? '' : b ? `${relDay(b.date)} ${fmtTime(b.start)}` : x.due ? relDay(x.due) : '';
     return { key:x.id, title:x.title, minutes:x.minutes || 30, cat:catsOf(x)[0] || '', kind, rep:Boolean(x.repeat), tag, when:b ? b.date : x.due || '', act:`data-action="task-view" data-id="${esc(x.id)}"` };
-  });
-  if (!es.length) return `<p class="empty">${esc(t('vwEmpty'))}</p>`;
-  return boxesHtml(es, { scope:'tasksBox', max:6 });
+  };
+  if (!open.length) return `<p class="empty">${esc(t('vwEmpty'))}</p>`;
+  return boxesHtml(open.map(entry), { scope:'tasksBox', max:6, by, groups:groups.map((g) => ({ ...g, list:g.list.filter((x) => !x.done).map(entry) })).filter((g) => g.list.length) });
 }

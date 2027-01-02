@@ -3,7 +3,7 @@
 // own view, the shopping list. A view is a set of filters with a name; the ones you pin are the tabs at
 // the top (three to a row). Overview is always first: everything, newest first, with what isn't sorted
 // yet tagged "to sort". Views and their order are kept on this device (Settings).
-import { catName, catsOf, categories, esc, modal, relDay, ui } from '../core.js';
+import { catName, catsOf, categories, esc, modal, relDay, toast, ui } from '../core.js';
 import { sizeBars, sizeOf, sizeWord } from '../focus.js';
 import { realSteps } from '../travel-plan.js';
 import { t } from '../i18n.js';
@@ -22,8 +22,11 @@ import { openWeekGrid } from '../weekgrid.js';
 import { weekStart } from './planner.js';
 import { SH, shopReader, viewShop } from './shop.js';
 import { foldBtn, folded, taskHay, taskRow } from './tasks.js';
-import { pageHead, viewMenu } from '../viewmenu.js';
-import { boxesView, habitHtml, kanbanHtml, matrixHtml, taskView, tvItems, tvOptions } from './taskviews.js';
+import { pageHead } from '../viewmenu.js';
+import { bxMode } from '../boxes.js';
+import { chainColor, chainKey, chainName, chains } from './scaletta.js';
+import { boxesView, habitHtml, kanbanHtml, layIcon, layOption, matrixHtml, stateOf as boardState, taskView, TVIEWS } from './taskviews.js';
+import { isWide } from './wide.js';
 
 // The older layouts stay reachable for the older test suites (a switch kept on the device, not a setting).
 export const classic = () => { try { return localStorage.getItem('everyday-classic') === '1'; } catch { return false; } };
@@ -120,19 +123,67 @@ export function matches(x, f = {}) {
   if (f.type?.length && !f.type.includes(typeOf(x))) return false;
   if (f.state?.length && !f.state.includes(stateOf(x))) return false;
   if (f.when?.length && !f.when.includes(whenOf(x))) return false;
+  if (f.quick?.length && (typeOf(x) === 'repeat' || sizeOf(x) !== 's')) return false; // (v100) ⚡ only the quick ones
   if (f.src?.includes('palestra') && !isPalestra(x)) return false;
   if (f.cat?.length) { const cs = catsOf(x); if (!(cs.length ? cs.some((c) => f.cat.includes(c)) : f.cat.includes(''))) return false; }
   if (f.len?.length && !lenFits(x, f.len)) return false; // (v118)
   return true;
 }
-const filterOf = (v) => (ui.vTemp && ui.vTemp.id === v.id ? ui.vTemp.f : v.f) || {};
+const filterOf = (v) => (ui.vTemp?.id === v.id && ui.vTemp.f) || v.f || {};
+// ---------- (v138) the look of a view: layout, grouping, order inside a group ----------
+// Every view keeps its own (v.lay, v.by, v.dir, v.ord). What you change is only tried out (ui.vTemp) until you keep it.
+// A view that never chose a layout follows the old app-wide settings, so nothing changes by itself.
+export const GROUPS = ['due', 'state', 'cat', 'filo', 'len', 'none', 'when', 'type', 'added'];
+export const ORDS = ['std', 'imp', 'len'];
+function baseLook(v) {
+  const own = TVIEWS.includes(v.lay); const lay = own ? v.lay : taskView();
+  const old = own ? null : lay === 'kanban' ? (state.settings.kanbanBy === 'cat' ? 'cat' : 'state') : lay === 'boxes' ? bxMode('tasksBox') : null;
+  const by = old || (v.id === 'routine' && !own && (!v.by || v.by === 'cat') ? 'saved' : v.by || 'when');
+  return { lay, by, dir: old ? 1 : v.dir ?? 1, ord: v.ord || 'std' };
+}
+export function lookOf(v) {
+  const tmp = ui.vTemp?.id === v.id ? ui.vTemp : {}; const L = baseLook(v);
+  for (const k of ['lay', 'by', 'dir', 'ord']) if (tmp[k] != null) L[k] = tmp[k];
+  if (L.lay === 'habit' && !isRoutineList(v)) { L.lay = 'list'; if (tmp.by == null && !v.lay) L.by = v.by || 'when'; }
+  return L;
+}
+const tryOut = (v, patch) => { ui.vTemp = { ...(ui.vTemp?.id === v.id ? ui.vTemp : {}), id: v.id, ...patch }; };
+export function setLook(patch, v = curView()) {
+  if (v.shop || v.id === 'done') return;
+  if (patch.lay === 'habit' && !isRoutineList(v)) return;
+  // from the old app-wide Kanban or Riquadri back to the list: the order the list had
+  const back = patch.lay === 'list' && !v.lay && !(ui.vTemp?.id === v.id && ui.vTemp.by) && ['kanban', 'boxes'].includes(baseLook(v).lay);
+  tryOut(v, { ...patch, ...(back ? { by: v.by || 'when', dir: v.dir ?? 1 } : {}) });
+}
+const lookChanged = (v) => { const a = lookOf(v); const b = baseLook(v); const grouped = !['matrix', 'habit'].includes(a.lay); return (TVIEWS.includes(ui.vTemp?.lay) && ui.vTemp.id === v.id && a.lay !== b.lay) || (grouped && a.lay === b.lay && ['by', 'dir', 'ord'].some((k) => a[k] !== b[k])); };
+const filtersChanged = (v) => !sameF(filterOf(v), v.f);
+// Da fare itself is always everything that's open: its filters can't be kept, only made into another view
+const canKeep = (v) => !(v.fixed && filtersChanged(v));
+export function resetLook() { ui.vTemp = null; render(); }
+export function keepLook() {
+  const v = curView(); if (!canKeep(v)) return;
+  patchView(v.id, { ...lookOf(v), ...(v.fixed ? {} : { f: filterOf(v) }) });
+  ui.vTemp = null; toast(t('lk_kept', viewName(v))); render();
+}
+const draftOf = (v) => (v.shop || v.id === 'done' ? undefined : { name: '', f: filterOf(v), ...lookOf(v) });
+export const newFromLook = () => openNewView(draftOf(curView()));
+const byName = (k) => t(k === 'saved' ? 'srt_type' : `srt_${k}`);
+const byLabel = (k) => (k === 'none' ? t('srt_none') : t('lk_by', byName(k)));
+// «Kanban per stato · Lavoro»: what a view is, in the list of views
+function aboutView(v) {
+  if (v.shop || v.id === 'done') return '';
+  const L = baseLook(v); const f = v.f || {};
+  const lay = L.lay === 'habit' && (f.type || []).join() !== 'repeat' ? 'list' : L.lay;
+  const how = `${t(`tv_${lay}`)}${['matrix', 'habit'].includes(lay) || L.by === 'none' ? '' : ` ${byLabel(L.by)}`}`;
+  return [how, ...(BUILTIN[v.id] ? [] : ['type', 'state', 'when', 'cat', 'len', 'quick'].filter((k) => f[k]?.length).map((k) => f[k].map((x) => valLabel(k, x)).join(t('orWord'))))].join(' · ');
+}
 const nOf = (f) => Object.values(f || {}).reduce((n, l) => n + (l?.length || 0), 0);
 const sameF = (a, b) => JSON.stringify(Object.entries(a || {}).filter(([, l]) => l?.length).map(([k, l]) => [k, [...l].sort()]).sort()) === JSON.stringify(Object.entries(b || {}).filter(([, l]) => l?.length).map(([k, l]) => [k, [...l].sort()]).sort());
-const valLabel = (k, v) => (k === 'cat' ? (v ? catName(get('categories', v)) : t('noGroup')) : t(`vf_${k}_${v}`));
+const valLabel = (k, v) => (k === 'quick' ? `⚡ ${t('impQuick')}` : k === 'cat' ? (v ? catName(get('categories', v)) : t('noGroup')) : t(`vf_${k}_${v}`));
 export function showsText(v) {
   const f = filterOf(v);
   if (v.shop) return t('vwShowsShop');
-  const parts = ['type', 'state', 'when', 'cat', 'len', 'src'].filter((k) => f[k]?.length).map((k) => f[k].map((x) => valLabel(k, x)).join(t('orWord')));
+  const parts = ['type', 'state', 'when', 'cat', 'len', 'quick', 'src'].filter((k) => f[k]?.length).map((k) => f[k].map((x) => valLabel(k, x)).join(t('orWord')));
   return t('vwShows', parts.length ? parts.join(' · ') : t('vwEverything'));
 }
 
@@ -144,8 +195,37 @@ function addedKey(x, td) {
   return s === td ? 'today' : s === addDays(td, -1) ? 'yesterday' : s >= addDays(td, -6) ? 'week' : 'earlier';
 }
 const DUE_GROUPS = ['late', 'soon', 'week', 'later', 'none'];
-export function groupsOf(list, by, dir = 1) {
+// (v138) inside a group: as the grouping says, or the important ones or the short ones first
+const ORD_FN = { imp: (a, b) => (b.importance || 3) - (a.importance || 3), len: (a, b) => (a.minutes || 30) - (b.minutes || 30) };
+const WHEN_COLOR = { late: 'var(--danger)', soon: 'var(--accent)', today: 'var(--accent)', week: 'var(--green)', rep: 'var(--warn)', later: 'var(--muted)', none: 'var(--muted)' };
+const STATE_COLOR = { toplan: 'var(--muted)', planned: 'var(--accent)', pend: 'var(--warn)', done: 'var(--green)' };
+// Each group with its colour and what its ＋ would fill in (kb-add in app.js; nothing when it can't)
+export function groupsOf(list, by, dir = 1, ord = 'std') {
+  const gs = rawGroups(list, by, dir);
+  return gs.map((g) => ({
+    ...g, list: ORD_FN[ord] && by !== 'added' ? [...g.list].sort(ORD_FN[ord]) : g.list,
+    color: g.color || (by === 'state' ? STATE_COLOR[g.key] : by === 'due' || by === 'when' ? WHEN_COLOR[g.key] : 'var(--accent)'),
+    add: by === 'none' ? 'toplan' : ['due', 'when'].includes(by) ? { soon: 'planned', today: 'planned', none: 'toplan' }[g.key] || '' : '',
+  }));
+}
+function rawGroups(list, by, dir = 1) {
   const td = today();
+  const flip = (l) => (dir < 0 ? l.reverse() : l);
+  if (by === 'none') return list.length ? [{ key: 'all', label: t('lk_all'), list: flip(sortTasks(list, td)) }] : [];
+  if (by === 'state') { // the same states as the Kanban's columns
+    const m = { toplan: [], planned: [], pend: [], done: [] }; for (const x of sortTasks(list, td)) m[boardState(x)].push(x);
+    return flip(Object.keys(m).filter((k) => m[k].length).map((k) => ({ key: k, label: t(`kb_${k}`), list: m[k] })));
+  }
+  if (by === 'filo') { // the fili of the Scaletta, each in the order of its steps, then what's on its own
+    const used = new Set(); const out = [];
+    for (const c of chains()) {
+      const l = c.steps.map((s) => list.find((x) => x.id === s.id)).filter(Boolean); if (!l.length) continue;
+      for (const x of l) used.add(x.id);
+      out.push({ key: `filo:${chainKey(c)}`, label: chainName(c.steps), list: l, color: chainColor(c.steps) });
+    }
+    const rest = sortTasks(list.filter((x) => !used.has(x.id)), td);
+    return [...flip(out), ...(rest.length ? [{ key: 'none', label: t('lk_noFilo'), list: rest, color: 'var(--muted)' }] : [])];
+  }
   const cats = categories().map((c) => c.id);
   if (by === 'saved') { // (v83) Salvate: what repeats, then what you keep to do again whenever
     const rep = list.filter((x) => x.repeat); const any = list.filter((x) => !x.repeat);
@@ -228,7 +308,7 @@ function anyRow(x) {
   const last = lastDone(x);
   return `<li class="vw-row sv-any"><button class="task-main" type="button" data-action="routine-open" data-id="${esc(x.id)}"><span class="item-text">${taskIcon(x)}${esc(x.title)}<small>${esc(`${fmtDur(x.minutes || 30)} · ${last ? t('svLast', relDay(last)) : t('svNever')}`)}</small></span></button><button class="btn small sv-plan" type="button" data-action="saved-plan" data-id="${esc(x.id)}" aria-label="${esc(t('svPlan', x.title))}" title="${esc(t('svPlan', x.title))}">▶</button></li>`;
 }
-export const isSalvate = (v) => !classic() && v.id === 'routine' && (!v.by || v.by === 'cat');
+export const isSalvate = (v) => !classic() && v.id === 'routine';
 function fullRow(x, ws, sv = false) {
   if (sv && !x.repeat) return anyRow(x);
   if (typeOf(x) === 'repeat') return routineRow(x, ws);
@@ -242,15 +322,31 @@ function fullRow(x, ws, sv = false) {
 function tabList(cur) {
   const nUn = flagCount(); const nShop = live(SH()).filter((i) => !i.checked).length; const items = allItems();
   const l = viewList(); const shown = [...l.filter((v) => v.pin), ...(cur.pin ? [] : [cur])];
-  return [...shown.map((v) => ({ label:viewName(v), on:v.id === cur.id, action:'vw-tab', id:v.id, cls:v.pin ? '' : 'loose',
+  return [...shown.map((v) => ({ label:viewName(v), on:v.id === cur.id, action:'vw-tab', id:v.id, cls:v.pin ? '' : 'loose', sub:classic() ? '' : aboutView(v),
     n:v.id === 'done' ? items.filter((x) => x.done).length || '' : v.shop ? nShop || '' : items.filter((x) => !x.done && matches(x, v.f || {})).length || '' })),
   { label:`＋ ${t('vwNew')}`, action:'vw-new', id:'', foot:true }, { label:`✎ ${t('vwEdit')}`, action:'vw-views', id:'', foot:true }];
 }
 const isRoutineList = (v) => { const f = filterOf(v); return (f.type || []).length === 1 && f.type[0] === 'repeat'; };
-function head(v, acts = '') {
-  const rt = isRoutineList(v); const tv = taskView() === 'habit' && !rt ? 'list' : taskView();
+function head(v, acts = '', after = '') {
   const nV = viewList().filter((y) => y.pin || y.id === v.id).length;
-  return pageHead({ title:t('tabTasks'), pickSub:showsText(v), pickTitle:t('vwViews'), pickHint:t('ph_nViews', nV), menu:v.shop || v.id === 'done' ? '' : viewMenu({ p:'tv', cur:tv, title:t('tv_title'), items:tvItems(rt), opts:tvOptions }), tabs:tabList(v), acts, titlePick:!classic() });
+  return pageHead({ title:t('tabTasks'), pickSub:showsText(v), pickTitle:t('vwViews'), pickHint:t('ph_nViews', nV), tabs:tabList(v), acts, after, titlePick:!classic() });
+}
+// (v138) the row under the title: how it looks ▾ · how it groups ▾ · search · filters. Then, when this view isn't as you
+// kept it: keep it, make it a new view, or put it back.
+const FILTER_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg>';
+const SEARCH_BTN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></svg>';
+function lookBar(v, L, n) {
+  const grouped = !['matrix', 'habit'].includes(L.lay); const open = Boolean(ui.tqOpen || ui.taskQ);
+  return `<button type="button" class="btn small lk-b" data-action="lk-lay" aria-haspopup="dialog">${layIcon(L.lay)} ${esc(t(`tv_${L.lay}`))} <i aria-hidden="true">▾</i></button>
+    ${grouped ? `<button type="button" class="btn small lk-b lk-by" data-action="lk-by" aria-haspopup="dialog"><span>${esc(byLabel(L.by))}</span> <i aria-hidden="true">▾</i></button>` : ''}<span class="lk-sp"></span>
+    ${isWide() ? searchHere(v) : `<button type="button" class="btn small lk-i${open ? ' on' : ''}" data-action="lk-search" aria-expanded="${open}" aria-label="${esc(searchPh(v))}" title="${esc(searchPh(v))}">${SEARCH_BTN}</button>`}
+    <button type="button" class="btn small lk-i${n ? ' on' : ''}" data-action="vw-filters" aria-haspopup="dialog" aria-label="${esc(`${t('filters')}${n ? ` · ${n}` : ''}`)}" title="${esc(t('filters'))}">${FILTER_ICO}${n ? `<b>${n}</b>` : ''}</button>`;
+}
+const searchPh = (v) => t('searchIn', BUILTIN[v.id] ? viewName(v).replace(/^\S+\s/, '') : v.name || viewName(v));
+const searchHere = (v) => searchBox({ id: 'task-q', value: ui.taskQ || '', ph: searchPh(v) });
+function lookStrip(v) {
+  if (!lookChanged(v) && !filtersChanged(v)) return '';
+  return `<div class="lk-strip" role="status"><span>${esc(t('lk_changed', viewName(v)))}</span>${canKeep(v) ? `<button type="button" data-action="lk-keep">${esc(t('lk_keep'))}</button>` : ''}<button type="button" data-action="lk-new">${esc(t('lk_new'))}</button><button type="button" class="lk-back" data-action="lk-reset">${esc(t('lk_reset'))}</button></div>`;
 }
 // (v82) Routines without a rhythm (often «ogni …» lost by the + before v81): set it with one tap, or leave them.
 function rhythmCard() {
@@ -269,30 +365,28 @@ export function viewImpegni() {
   const ws = ui.routineWeek || weekStart(today());
   const showDone = f.state?.includes('done');
   const pool = allItems().filter((x) => matches(x, f) && (!q || matchesQ(taskHay(x), q)));
-  const quickN = pool.filter((x) => !x.done && typeOf(x) !== 'repeat' && sizeOf(x) === 's').length;
-  const list = (showDone ? pool : pool.filter((x) => !x.done)).filter((x) => !ui.impQuick || (typeOf(x) !== 'repeat' && sizeOf(x) === 's')); // (v100) ⚡ only the quick ones
+  const list = showDone ? pool : pool.filter((x) => !x.done);
   const done = showDone || (!classic() && viewList().some((y) => y.id === 'done')) ? [] : pool.filter((x) => x.done); // (v117) the done ones live in ✓ Fatte
   const n = nOf(f);
-  const changedF = ui.vTemp?.id === v.id && !sameF(ui.vTemp.f, v.f);
+  const changedF = filtersChanged(v); const L = classic() ? { lay: 'list', by: v.by || 'when', dir: v.dir ?? 1, ord: 'std' } : lookOf(v);
   const tools = classic() ? `<div class="task-tools ph-tools">${searchBox({ id: 'task-q', value: ui.taskQ || '' })}
     <button class="btn small tools-btn${n ? ' on' : ''}" type="button" data-action="vw-filters">⇅ ${esc(t('filters'))}${n ? ` · ${n}` : ''}</button>
     <button class="btn small tools-btn" type="button" data-action="vw-sort" aria-label="${esc(t('sortGroup'))}">▤ ${esc(sortLabel(v))}</button></div>`
-    : `${searchBox({ id: 'task-q', value: ui.taskQ || '', ph: t('searchIn', BUILTIN[v.id] ? viewName(v).replace(/^\S+\s/, '') : v.name || viewName(v)) })}<button class="btn small tools-btn${n || ui.impQuick ? ' on' : ''}" type="button" data-action="vw-filters">⇅ ${esc(t('filters'))}${n + (ui.impQuick ? 1 : 0) ? ` · ${n + (ui.impQuick ? 1 : 0)}` : ''}</button>`; // (v117) one row: search · Filtri · the view ▾ (order and ⚡ are in Filtri)
-  void quickN;
+    : lookBar(v, L, n);
+  const after = classic() ? '' : `${!isWide() && (ui.tqOpen || ui.taskQ) ? `<div class="lk-q">${searchHere(v)}</div>` : ''}${lookStrip(v)}`;
   if (v.id === 'done' && !classic()) return `${head(v, searchBox({ id: 'task-q', value: ui.taskQ || '', ph: t('searchIn', t('vw_doneV')) }))}${doneHtml(pool.filter((x) => x.done))}`;
   const nUn = flagCount();
   const card = !v.fixed || q ? '' : classic() ? (nUn ? `<div class="vw-card"><b>${esc(t('nToSort', nUn))}</b><button class="btn small primary" type="button" data-action="vw-triage">${esc(t('sortNow'))}</button></div>` : '') : overviewCards();
   const sv = isSalvate(v);
-  const groups = groupsOf(list, sv ? 'saved' : v.by || 'when', v.dir ?? 1);
+  const groups = groupsOf(list, L.by, L.dir, L.ord);
   const hasRep = !v.fixed && list.some((x) => typeOf(x) === 'repeat' && (!sv || x.repeat));
   const row = v.fixed ? plainRow : (x) => fullRow(x, ws, sv);
   const fresh = !v.fixed ? [...(ui.justAdded || [])].map((id) => get('tasks', id)).filter((x) => x && list.includes(x)) : [];
   const freshSet = new Set(fresh);
-  const body = groups.map((g) => { const l = g.list.filter((x) => !freshSet.has(x)); return l.length ? `<section class="vw-grp"><h3 class="vw-gh${g.key === 'late' && (v.by || '') === 'due' ? ' late' : ''}">${esc(g.label)} <small>${l.length}${(() => { const m = classic() ? 0 : l.filter((x) => typeOf(x) !== 'repeat').reduce((n, x) => n + (x.minutes || 30), 0); return m ? ` · ${esc(fmtDur(m))}` : ''; })()}</small></h3><ul class="list tasks${v.fixed ? ' plain' : ' saved routines'}${compactRows() ? ' cmp-rows' : ''}">${l.map(row).join('')}</ul></section>` : ''; }).join('');
+  const body = groups.map((g) => { const l = g.list.filter((x) => !freshSet.has(x)); return l.length ? `<section class="vw-grp"><h3 class="vw-gh${g.key === 'late' && L.by === 'due' ? ' late' : ''}">${esc(g.label)} <small>${l.length}${(() => { const m = classic() ? 0 : l.filter((x) => typeOf(x) !== 'repeat').reduce((n, x) => n + (x.minutes || 30), 0); return m ? ` · ${esc(fmtDur(m))}` : ''; })()}</small></h3><ul class="list tasks${v.fixed ? ' plain' : ' saved routines'}${compactRows() ? ' cmp-rows' : ''}">${l.map(row).join('')}</ul></section>` : ''; }).join('');
   // (v112) Kanban · Matrice · Abitudini instead of the list (the lists, the filters and the search stay)
-  const tv = taskView() === 'habit' && !isRoutineList(v) ? 'list' : taskView();
-  if (tv !== 'list') return `${head(v, tools)}${filterChips(v, f, changedF)}${tv === 'boxes' ? boxesView(list) : tv === 'kanban' ? kanbanHtml(list, done) : tv === 'matrix' ? matrixHtml(list) : habitHtml(list)}`;
-  return `${head(v, tools)}
+  if (L.lay !== 'list') return `${head(v, tools, after)}${filterChips(v, f, changedF)}${L.lay === 'boxes' ? boxesView(list, L.by, groups) : L.lay === 'kanban' ? kanbanHtml(list, done, L.by, groups) : L.lay === 'matrix' ? matrixHtml(list) : habitHtml(list)}`;
+  return `${head(v, tools, after)}
   ${filterChips(v, f, changedF)}
   ${card}
   ${fresh.length ? `<section class="just-added"><h2 class="part-h ja-h">${esc(t('justAdded'))} <small>${fresh.length}</small></h2><ul class="list tasks fresh">${fresh.map(row).join('')}</ul></section>` : ''}
@@ -327,22 +421,26 @@ export function openNewView(draft = { name: '', f: { state: ['toplan', 'planned'
   const ch = (k, val) => { const on = (f[k] || []).includes(val); return `<button class="fchip${on ? ' on' : ''}" value="f:${k}:${esc(val)}" aria-pressed="${on}" formnovalidate>${esc(valLabel(k, val))}</button>`; };
   const sec = (k, vals) => `<div class="field-label">${esc(t(`vfh_${k}`))}</div><div class="filters">${vals.map((x) => ch(k, x)).join('')}</div>`;
   const n = allItems().filter((x) => matches(x, f) && (f.state?.includes('done') || !x.done)).length;
+  const lay = draft.lay === 'habit' && (f.type || []).join() !== 'repeat' ? 'list' : draft.lay || 'list';
+  const pick = (k, val, label, on) => `<button class="fchip${on ? ' on' : ''}" value="${k}:${val}" aria-pressed="${on}" formnovalidate>${label}</button>`;
   openModal(`<h2>＋ ${esc(t('vwNew'))}</h2>
     <label>${esc(t('vwName'))}<input name="vname" value="${esc(draft.name)}" placeholder="${esc(t('vwNamePh'))}" autocomplete="off"></label>
+    <div class="field-label">${esc(t('lk_lay'))}</div><div class="filters">${TVIEWS.filter((k) => k !== 'habit' || (f.type || []).join() === 'repeat').map((k) => pick('lay', k, `${layIcon(k)} ${esc(t(`tv_${k}`))}`, lay === k)).join('')}</div>
+    ${['matrix', 'habit'].includes(lay) ? '' : `<div class="field-label">${esc(t('lk_group'))}</div><div class="filters">${GROUPS.map((k) => pick('by', k, esc(t(`srt_${k}`)), (draft.by === 'saved' ? 'type' : draft.by) === k)).join('')}</div>`}
     ${iconRow(draft.ic)}
-    ${sec('type', TYPES)}${sec('state', STATES)}${sec('when', WHENS)}${sec('cat', ['', ...categories().map((c) => c.id)])}${sec('len', LEN_F)}
-    <div class="field-label">${esc(t('sortGroup'))}</div><div class="filters">${SORTS.map((k) => `<button class="fchip${draft.by === k ? ' on' : ''}" value="by:${k}" formnovalidate>${esc(t(`srt_${k}`))}</button>`).join('')}</div>
+    ${sec('type', TYPES)}${sec('state', STATES)}${sec('when', WHENS)}${sec('cat', ['', ...categories().map((c) => c.id)])}${sec('len', LEN_F)}<div class="filters">${ch('quick', '1')}</div>
     <p class="hint">${esc(t('vwMatchN', n))}</p>
     <div class="button-row"><button class="btn primary" value="save">${esc(t('vwSaveView'))}</button><button class="btn ghost" value="cancel" formnovalidate>${esc(t('close'))}</button></div>`, (form, action, e) => {
     e.preventDefault();
     const name = form.vname.value;
     if (action.startsWith('f:')) { const [, k, val] = action.split(':'); const l = f[k] || []; openNewView({ ...draft, name, f: { ...f, [k]: l.includes(val) ? l.filter((y) => y !== val) : [...l, val] } }); return; }
-    if (action.startsWith('by:')) { openNewView({ ...draft, name, by: action.slice(3) }); return; }
+    if (action.startsWith('by:')) { openNewView({ ...draft, name, by: action.slice(3), dir: action === 'by:added' ? -1 : 1 }); return; }
+    if (action.startsWith('lay:')) { openNewView({ ...draft, name, lay: action.slice(4) }); return; }
     if (action.startsWith('ic:')) { openNewView({ ...draft, name, ic: action.slice(3) || null }); return; }
     if (action === 'save') {
       if (!name.trim()) { form.vname.focus(); return; }
       const id = `v${Date.now().toString(36)}`;
-      saveViews([...viewList(), { id, name: name.trim(), ...(draft.ic ? { ic: draft.ic } : {}), pin: true, f, by: draft.by, dir: draft.by === 'added' ? -1 : 1 }]);
+      saveViews([...viewList(), { id, name: name.trim(), ...(draft.ic ? { ic: draft.ic } : {}), pin: true, f, lay, by: draft.by === 'saved' ? 'type' : draft.by, dir: draft.dir ?? (draft.by === 'added' ? -1 : 1), ord: draft.ord || 'std' }]);
       setView(id); modal.close(); render(); return;
     }
     modal.close();
@@ -559,16 +657,15 @@ function openViewMenu(id, ic) {
 function filterChips(v, f, changedF) {
   if (classic()) return changedF ? `<p class="vw-shows"><span class="vw-changed">${esc(t('vwChanged'))}</span></p>` : '';
   const own = BUILTIN[v.id] ? v.f || {} : {};
-  const on = ['type', 'state', 'when', 'cat', 'len', 'src'].flatMap((k) => (f[k] || []).filter((x) => !(own[k] || []).includes(x)).map((x) => [k, x]));
-  if (!on.length && !ui.impQuick && !changedF) return '';
+  const on = ['type', 'state', 'when', 'cat', 'len', 'quick', 'src'].flatMap((k) => (f[k] || []).filter((x) => !(own[k] || []).includes(x)).map((x) => [k, x]));
+  if (!on.length) return '';
   const chip = (k, val, label, color = '') => `<button type="button" class="fchip on fx${color ? ' cat' : ''}"${color ? ` style="--c:${esc(color)}"` : ''} data-action="vf-x" data-k="${k}" data-v="${esc(val)}" aria-label="${esc(t('vf_rm', label))}" title="${esc(t('vf_rm', label))}">${color ? '<i class="chip-dot"></i>' : ''}${esc(label)} <span aria-hidden="true">✕</span></button>`;
-  return `<div class="filters fx-row">${on.map(([k, x]) => chip(k, x, valLabel(k, x), k === 'cat' && x ? get('categories', x)?.color : '')).join('')}${ui.impQuick ? chip('quick', '', `⚡ ${t('impQuick')}`) : ''}${changedF ? `<button type="button" class="linkish" data-action="vf-reset">${esc(t('vwAsBefore'))}</button>` : ''}</div>`;
+  return `<div class="filters fx-row">${on.map(([k, x]) => chip(k, x, valLabel(k, x), k === 'cat' && x ? get('categories', x)?.color : '')).join('')}</div>`;
 }
 export function filterClick(action, d) {
   const v = curView();
   if (action === 'vf-reset') ui.vTemp = null;
-  else if (d.k === 'quick') ui.impQuick = false;
-  else { const cur = filterOf(v); ui.vTemp = { id: v.id, f: { ...cur, [d.k]: (cur[d.k] || []).filter((x) => x !== d.v) } }; }
+  else { const cur = filterOf(v); tryOut(v, { f: { ...cur, [d.k]: (cur[d.k] || []).filter((x) => x !== d.v) } }); }
   render();
 }
 export function openFilters() {
@@ -577,22 +674,17 @@ export function openFilters() {
   const ch = (k, val) => { const on = (f[k] || []).includes(val); return `<button class="fchip${on ? ' on' : ''}" value="f:${k}:${esc(val)}" aria-pressed="${on}">${esc(valLabel(k, val))}</button>`; };
   const sec = (k, vals) => `<div class="field-label">${esc(t(`vfh_${k}`))}</div><div class="filters">${vals.map((x) => ch(k, x)).join('')}</div>`;
   const changedF = !sameF(f, v.f);
-  const by = v.by || 'when';
-  const top = classic() ? '' : `<div class="field-label">${esc(t('sortGroup'))}</div><div class="filters">${SORTS.map((k) => `<button class="fchip${k === by ? ' on' : ''}" value="by:${k}">${esc(t(`srt_${k}`))}${k === by ? ` ${(v.dir ?? 1) < 0 ? '↓' : '↑'}` : ''}</button>`).join('')}</div>
-    <div class="filters"><button class="fchip${ui.impQuick ? ' on' : ''}" value="quick" aria-pressed="${Boolean(ui.impQuick)}">⚡ ${esc(t('impQuick'))}</button></div>`;
   openModal(`<h2>⇅ ${esc(t('filters'))} · ${esc(viewName(v))}</h2>
-    ${top}${sec('type', TYPES)}${sec('state', STATES)}${sec('when', WHENS)}${sec('cat', ['', ...categories().map((c) => c.id)])}${classic() ? '' : sec('len', LEN_F)}
-    <label class="vw-save">${esc(t('vwSaveAs'))}<span class="row"><input name="vname" placeholder="${esc(t('vwNamePh'))}" autocomplete="off"><button class="btn small" value="saveas">＋ ${esc(t('vwSave'))}</button></span></label>
-    <div class="button-row"><button class="btn primary" value="cancel">${esc(t('vwShow'))}</button>${changedF ? `<button class="btn" value="reset">${esc(t('vwAsBefore'))}</button>` : ''}${changedF && !v.fixed ? `<button class="btn" value="keep">${esc(t('vwKeep'))}</button>` : ''}</div>`, (form, action, e) => {
+    ${sec('type', TYPES)}${sec('state', STATES)}${sec('when', WHENS)}${sec('cat', ['', ...categories().map((c) => c.id)])}${classic() ? '' : `${sec('len', LEN_F)}<div class="filters">${ch('quick', '1')}</div>`}
+    ${classic() ? `<label class="vw-save">${esc(t('vwSaveAs'))}<span class="row"><input name="vname" placeholder="${esc(t('vwNamePh'))}" autocomplete="off"><button class="btn small" value="saveas">＋ ${esc(t('vwSave'))}</button></span></label>` : ''}
+    <div class="button-row"><button class="btn primary" value="cancel">${esc(t('vwShow'))}</button>${changedF ? `<button class="btn" value="reset">${esc(t('vwAsBefore'))}</button>` : ''}${classic() && changedF && !v.fixed ? `<button class="btn" value="keep">${esc(t('vwKeep'))}</button>` : ''}</div>`, (form, action, e) => {
     e.preventDefault();
     if (action.startsWith('f:')) {
       const [, k, val] = action.split(':');
       const cur = filterOf(v); const l = cur[k] || [];
-      ui.vTemp = { id: v.id, f: { ...cur, [k]: l.includes(val) ? l.filter((y) => y !== val) : [...l, val] } };
+      tryOut(v, { f: { ...cur, [k]: l.includes(val) ? l.filter((y) => y !== val) : [...l, val] } });
     }
-    if (action.startsWith('by:')) { const k = action.slice(3); patchView(v.id, k === by ? { dir: -(v.dir ?? 1) } : { by: k, dir: k === 'added' ? -1 : 1 }); }
-    if (action === 'quick') ui.impQuick = !ui.impQuick;
-    if (action === 'reset') ui.vTemp = null;
+    if (action === 'reset') tryOut(v, { f: null });
     if (action === 'keep') { patchView(v.id, { f: filterOf(v) }); ui.vTemp = null; }
     if (action === 'saveas') {
       const name = form.vname.value.trim(); if (!name) { form.vname.focus(); return; }
@@ -601,6 +693,32 @@ export function openFilters() {
       ui.vTemp = null; setView(id); modal.close(); render(); return;
     }
     render(); openFilters();
+  }, { cls: 'sheet' });
+}
+// (v138) «Mostra come»: the layouts; a tap uses one. The small options of the one in use stay under it.
+export function openLook() {
+  const v = curView(); const L = lookOf(v); const rt = isRoutineList(v); const o = layOption(L.lay);
+  openModal(`<h2>${esc(t('lk_lay'))}</h2>
+    <div class="add-opts">${TVIEWS.filter((k) => k !== 'habit' || rt).map((k) => `<button class="add-opt${k === L.lay ? ' on' : ''}" value="lay:${k}" aria-pressed="${k === L.lay}">${layIcon(k)}<span class="item-text">${esc(t(`tv_${k}`))}<small>${esc(t(`lkH_${k}`))}</small></span></button>`).join('')}</div>
+    ${o ? `<div class="field-label">${esc(o[0])}</div><div class="filters">${o[3].map(([val, l]) => `<button class="fchip${val === o[2] ? ' on' : ''}" value="opt:${val}" aria-pressed="${val === o[2]}">${esc(l)}</button>`).join('')}</div>` : ''}
+    <div class="button-row"><button class="btn primary" value="cancel">${esc(t('doneBtn'))}</button></div>`, (form, action, e) => {
+    e.preventDefault();
+    if (action.startsWith('lay:')) { setLook({ lay: action.slice(4) }); modal.close(); render(); return; }
+    if (action.startsWith('opt:')) { const val = Number(action.slice(4)); saveSettings({ [o[1]]: o[1] === 'rowsCompact' ? val === 1 : val }); render(); openLook(); }
+  }, { cls: 'sheet' });
+}
+// «Raggruppa per»: a tap groups by it, tapped again it turns the order round; below, what comes first in each group.
+export function openGroup() {
+  const v = curView(); const L = lookOf(v);
+  const opts = [...(v.id === 'routine' ? ['saved'] : []), ...GROUPS];
+  openModal(`<h2>${esc(t('lk_group'))}</h2><p class="hint">${esc(t('sortAgainHint'))}</p>
+    <div class="add-opts lk-opts">${opts.map((k) => `<button class="add-opt${k === L.by ? ' on' : ''}" value="by:${k}" aria-pressed="${k === L.by}"><span class="item-text">${esc(k === 'saved' ? t('srt_saved') : t(`srt_${k}`))}${k === L.by && !['saved', 'none'].includes(k) ? ` ${L.dir < 0 ? '↓' : '↑'}` : ''}${k === L.by ? `<small>${esc(t(`srtH_${k}`))}</small>` : ''}</span></button>`).join('')}</div>
+    ${L.by === 'added' ? '' : `<div class="field-label">${esc(t('lk_ord'))}</div><div class="filters">${ORDS.map((k) => `<button class="fchip${k === L.ord ? ' on' : ''}" value="ord:${k}" aria-pressed="${k === L.ord}">${esc(t(`ord_${k}`))}</button>`).join('')}</div>`}
+    <div class="button-row"><button class="btn primary" value="cancel">${esc(t('doneBtn'))}</button></div>`, (form, action, e) => {
+    e.preventDefault(); const [a, k] = action.split(':');
+    if (a === 'ord') { setLook({ ord: k }); render(); openGroup(); return; }
+    if (k === L.by) { if (k !== 'saved') setLook({ dir: -L.dir }); render(); openGroup(); return; }
+    setLook({ by: k, dir: k === 'added' ? -1 : 1 }); modal.close(); render();
   }, { cls: 'sheet' });
 }
 export function openSort() {
