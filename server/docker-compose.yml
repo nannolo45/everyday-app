@@ -21,7 +21,7 @@ services:
       - -c
       - |
         rm -rf /app/new && mkdir -p /app/new
-        if wget -qO /tmp/app.tgz https://codeload.github.com/nannolo45/everyday-app/tar.gz/refs/heads/main && tar xzf /tmp/app.tgz -C /app/new --strip-components 1 && [ -f /app/new/server/server.mjs ]; then
+        if wget -T 20 -qO /tmp/app.tgz https://codeload.github.com/nannolo45/everyday-app/tar.gz/refs/heads/main && tar xzf /tmp/app.tgz -C /app/new --strip-components 1 && [ -f /app/new/server/server.mjs ]; then
           rm -rf /app/now && mv /app/new /app/now
         fi
         cp /app/now/server/tailscale.json /serve/serve.json
