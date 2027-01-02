@@ -39,7 +39,10 @@ import { plClick } from './pianifica.js';
 import './timefield.js';
 import { applyTheme } from './theme.js';
 applyTheme();
-import { classic, curView, openComplete, openFilters, openNewView, openPick, openSort, openTriage, openViews, setView, setWeekly, setWhen, viewList } from './views/impegni.js';
+import { classic, curView, filterClick, openComplete, openFilters, openNewView, openPick, openSort, openTriage, openViews, setView, setWeekly, setWhen, viewList } from './views/impegni.js';
+import { deleteTasks, purgeTrash, trashClick } from './trash.js';
+import { noteOpened, openSearch } from './search.js';
+import { actionsAfterMove } from './following.js';
 import { archiveDone, autoArchive, openArchive } from './archive.js';
 import { openWeekGrid } from './weekgrid.js';
 import { goToBlock, goToProposal, openChooser, openPropsList, resumeRoutine, sheetClick } from './finder.js';
@@ -352,7 +355,7 @@ view.addEventListener('click', (e) => {
     case 'task-tools': openTaskTools(id || 'todo'); break;
     case 'filter-off': saveSettings({ taskFilter: { ...taskFilter(), [id]: id === 'cat' ? '' : false } }); render(); break;
     case 'pal-start': { const b = get('blocks', id); const x = b && get('tasks', b.taskId); if (!x) break; const nb = startBlock(b); openPalestra(x, nb); afterStart(nb); break; }
-    case 'routine-open': openRoutine(id); break;
+    case 'routine-open': noteOpened(`t:${id}`); openRoutine(id); break;
     case 'routine-week': moveWeek(id); render(); break;
     case 'routine-review': ui.routineWeek = id; ui.tasksTab = 'saved'; saveSettings({ tasksTab: 'saved' }); location.hash = '#/tasks'; render(); window.scrollTo(0, 0); break;
     case 'saved-plan': { const x = get('tasks', id); if (x) openPlanSaved(x, today(), { stay: true }); break; }
@@ -430,7 +433,7 @@ view.addEventListener('click', (e) => {
     case 'event-plan': { const ev = eventOf(id); if (ev) planEventTasks(ev); break; }
     case 'open-block': { const b = get('blocks', id); if (b) openView(b); break; } // (v100) the card to look at it; ✎ for the editor
     case 'block-edit': { const b = get('blocks', id); if (b) openBlock(b); break; }
-    case 'task-view': { const x = get('tasks', id); if (x) openTaskView(x); break; }
+    case 'task-view': { const x = get('tasks', id); if (x) { noteOpened(`t:${id}`); openTaskView(x); } break; }
     case 'focus-start': { const b = get('blocks', id); if (b) { startFocus(b); changed(); } break; } // (v100) focus with a pomodoro rhythm
     case 'focus-task': { const x = get('tasks', id); if (x) { startFocusTask(x); changed(); } break; }
     case 'focus-open': ui.focusOpen = true; render(); break;
@@ -530,7 +533,10 @@ view.addEventListener('click', (e) => {
     case 'gi-cl': { const b = get('blocks', id); if (b) openChecklist(b); break; }
     case 'vw-row': ui.openRow = ui.openRow === id ? null : id; render(); break;
     case 'vw-pick': openPick(id, btn.dataset.k); break;
-    case 'prep-del': if (confirm(t('confirmDeleteTask'))) { remove('tasks', id); changed(); } break;
+    case 'prep-del': deleteTasks(id); break;
+    case 'trash-back': case 'trash-forget': case 'trash-empty': trashClick(action, id); break; // (v137)
+    case 'vf-x': case 'vf-reset': filterClick(action, btn.dataset); break;
+    case 'kb-add': openPlus(id.startsWith('cat:') ? { cat: id.slice(4) || null } : { today: id === 'planned' }); break;
     case 'fold': {
       // Done tasks start folded; everything else starts open. The choice is remembered.
       const cur = state.settings.folded ?? ['grp_done'];
@@ -539,8 +545,7 @@ view.addEventListener('click', (e) => {
       break;
     }
     case 'clear-done':
-      for (const x of live('tasks').filter((y) => y.done)) remove('tasks', x.id);
-      changed();
+      deleteTasks(live('tasks').filter((y) => y.done).map((x) => x.id));
       break;
     case 'tpl-new': openTemplate(null); break;
     case 'tpl-edit': openTemplate(get('templates', id)); break;
@@ -638,9 +643,9 @@ setupDrag(view, {
   label: (start, minutes) => range(start, minutes),
   move: (id, start, date) => {
     const b = get('blocks', id);
-    if (b) { const m = upsert('blocks', { ...b, start, date: date || b.date, auto: false }, { silent: true }); followParent(m); }
+    let next = []; if (b) { const b0 = { ...b }; const m = upsert('blocks', { ...b, start, date: date || b.date, auto: false }, { silent: true }); followParent(m); next = actionsAfterMove(b0, m, () => upsert('blocks', b0, { silent: true })); }
     changed();
-    warnConflicts(get('blocks', id));
+    if (next.length) toast(t('plannedToast', relDay(date || b.date), fmtTime(start)), 7000, next); else warnConflicts(get('blocks', id)); // (v137)
   },
   resize: (id, minutes) => {
     const b = get('blocks', id);
@@ -673,6 +678,15 @@ setupDrag(view, {
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) fab.addEventListener(ev, () => clearTimeout(hold));
   fab.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!held) openAddMenu({ fab: true }); held = true; });
   fab.addEventListener('click', () => { if (held) { held = false; return; } hideToast(); openQuickTask({ kind: plusKind() }); });
+  // (v137) 🔍, Ctrl+K (⌘K) and / : the search over everything
+  $('#find').addEventListener('click', () => { hideToast(); openSearch(); });
+  document.addEventListener('keydown', (e) => {
+    const k = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
+    const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.isContentEditable && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    if ((!k && !slash) || e.repeat || calOpen()) return;
+    if (k) e.preventDefault(); if (modal.open) return;
+    e.preventDefault(); hideToast(); openSearch();
+  });
   // (v99) N: a new activity, from any view (as the + button); not while typing or with a window open
   document.addEventListener('keydown', (e) => {
     if ((e.key !== 'n' && e.key !== 'N') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -756,6 +770,7 @@ async function boot() {
   saveSettings({ travelCache: pruneCache(travelCache()) });
   migrateBlocksToEvents();
   syncEventTasks();
+  purgeTrash(); // (v137)
   renderShell();
   render();
   const kinds = new Set([...COLLECTIONS, ...Object.keys(RICETTE)]);

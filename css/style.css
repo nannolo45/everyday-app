@@ -2769,11 +2769,14 @@ body.is-wide .ph-grab { display: none; }
 body:not(.is-wide) .ph-row .ph-where { order: 3; flex-basis: 100%; } body:not(.is-wide) .ph-t { font-size: 1.3rem; }
 /* Da fare · Kanban, Matrice, Abitudini */
 .kb { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: start; }
-.kb-col { background: color-mix(in srgb, var(--surface) 60%, var(--bg)); border: 1px solid var(--line); border-radius: 14px; padding: 8px; min-height: 120px; }
-.kb-col h4 { margin: 2px 4px 8px; font-size: .84rem; display: flex; justify-content: space-between; } .kb-col h4 span { color: var(--muted); font-weight: 500; }
-.kb-c { border: 1.5px solid var(--c); border-radius: 10px; background: color-mix(in srgb, var(--c) 9%, var(--surface)); padding: 6px 8px; margin-bottom: 6px; }
-.kb-c.pend { border-style: dashed; } .kb-c.done { opacity: .5; }
-.kb-t { display: block; width: 100%; border: 0; background: none; color: var(--ink); font: inherit; font-size: .86rem; text-align: left; padding: 0; cursor: pointer; } .kb-t small { display: block; color: var(--muted); font-size: .72rem; }
+.kb-col { --kt: color-mix(in srgb, var(--k, var(--muted)) 8%, var(--bg)); background: var(--kt); border: 1px solid transparent; border-radius: 14px; padding: 8px; min-width: 0; }
+.kb-col h4 { margin: 2px 2px 8px; font-size: .84rem; display: flex; align-items: center; gap: 8px; } .kb-col h4 small { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.kb-pill { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 10px 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--k) 20%, var(--surface)); color: var(--ink); font-weight: 600; } .kb-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--k); flex: none; }
+.kb-c { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 9px 11px; margin-bottom: 6px; }
+.kb-c.pend { border-style: dashed; border-color: var(--warn); } .kb-c.done { opacity: .6; }
+.kb-t { display: block; width: 100%; border: 0; background: none; color: var(--ink); font: inherit; font-size: .9rem; text-align: left; padding: 0; cursor: pointer; } .kb-t b { display: block; font-weight: 600; overflow-wrap: anywhere; } .kb-t small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.kb-tag { display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: 6px; font-size: .74rem; font-weight: 600; background: color-mix(in srgb, var(--c) 18%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, var(--ink)); }
+.kb-add { display: block; width: 100%; min-height: 42px; padding: 6px 11px; border: 1px dashed color-mix(in srgb, var(--k) 40%, var(--line)); border-radius: 10px; background: none; color: color-mix(in srgb, var(--k) 55%, var(--ink)); font: inherit; font-size: .86rem; font-weight: 600; text-align: left; cursor: pointer; } .kb-add:hover { background: color-mix(in srgb, var(--k) 10%, transparent); }
 .kb-a { display: flex; gap: 5px; margin-top: 6px; } .kb-a button { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: .76rem; padding: 3px 9px; cursor: pointer; }
 .kb-e { color: var(--muted); font-size: .8rem; margin: 6px 4px; } .kb-hint { margin-top: 8px; }
 .mx { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 10px; }
@@ -3125,6 +3128,7 @@ body.has-dock { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) 
 /* (v125) the laptop pane's Pianifica: how many are still to plan */
 .pf-cnt-b { display: inline-block; min-width: 22px; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--accent-ink); color: var(--accent); font-style: normal; font-size: .78rem; font-weight: 700; }
 body.has-dock #toast, body.has-dock .update-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 84px); }
+body.has-tray.has-dock #toast { bottom: auto; } /* (v137) at the top there, not stretched */
 #view > .plan-dock { margin: 0; } /* not the last-child spacing */
 /* (v126) «Nessun giorno» opens Una data / Routine in place; Categoria says it's optional */
 .pl-ndbox { display: flex; flex-direction: column; gap: 8px; border-radius: 12px; }
@@ -3203,3 +3207,14 @@ button.ch-tick { cursor: pointer; } .ch-tick i { width: 21px; height: 21px; box-
 .set-phone .card { padding: 16px; margin-bottom: 14px; }
 .set-phone .card > :first-child { margin-top: 0; }
 .set-phone .rm-kinds { margin-top: 8px; }
+
+/* (v137) the filters that are on, the search over everything, Eliminate di recente, saved fili */
+.fx-row { align-items: center; margin: 2px 0 10px; } .fx { min-height: 34px; } .fx > span { opacity: .7; margin-left: 2px; } .fx-row .linkish { min-height: 34px; }
+.gear.find { margin-left: 8px; padding: 0 9px; }
+.se-top { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; } .se-top .search-box { max-width: none; flex: 1; margin: 0; } .se-top .search-box input { font-size: 16px; min-height: 44px; }
+.se-list { padding: 0; } .se-list li { padding: 0; display: block; }
+.se-r { display: block; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-left: 3px solid var(--c); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .se-r b { display: block; font-weight: 500; overflow-wrap: anywhere; } .se-r small { display: block; color: var(--muted); font-size: .8rem; } .se-r.done b { color: var(--muted); text-decoration: line-through; }
+@media (hover: hover) { .se-r:hover { background: var(--accent-soft); } .se-r.on { background: var(--accent-soft); } }
+.tr-list { margin-bottom: 14px; } .tr-list li { padding-left: 12px; }
+.fl-list li { display: flex; align-items: center; gap: 8px; } .fl-list .task-main { flex: 1; min-width: 0; } .fl-steps { margin: 4px 0 12px; padding-left: 22px; color: var(--muted); font-size: .9rem; }
+.top { gap: 8px; } .top .sync { min-width: 0; } .top .gear { margin-left: 0; flex: none; }

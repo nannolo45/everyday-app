@@ -6,6 +6,12 @@ const plural = (n, one, many) => (n === 1 ? one : many);
 
 const dict = {
   en: {
+    // (v137) deleted things come back, one search, filters on show, steps that follow, fili to use again
+    tr_title: 'Recently deleted', tr_none: 'Nothing deleted', tr_sub: (n) => `${n} you can restore`, tr_hint: (n) => `What you delete stays here for ${n} days, then it goes for good.`, tr_when: (d) => `deleted ${d.toLowerCase()}`, tr_left: (n) => `${n} ${n === 1 ? 'day' : 'days'} left`,
+    tr_back: 'Restore', tr_backT: (x) => `“${x}” is back`, tr_forever: (x) => `Delete “${x}” for good`, tr_foreverS: 'Delete for good', tr_foreverQ: (x) => `Delete “${x}” for good? It can't come back.`, tr_empty: 'Delete all for good', tr_emptyQ: (n) => `Delete ${n === 1 ? 'this thing' : `these ${n} things`} for good?`, tr_gone: (x) => `“${x}” deleted`, tr_goneN: (n) => `${n} things deleted`,
+    se_ph: 'Search everything', se_recent: 'Opened lately', se_start: 'Type a word: tasks, appointments, routines, places, shopping, what you have done.', se_rout: 'Routines and saved', se_past: 'Done and past', se_appt: 'Appointments',
+    vf_rm: (x) => `Remove the filter: ${x}`, kb_add: 'Add', fw_move: (n) => `Move the ${n === 1 ? 'step' : `${n} steps`} after it too`, fw_moved: (n, d) => `${n} ${n === 1 ? 'step' : 'steps'} moved${d ? ` · last one ${d.toLowerCase()}` : ''}`,
+    fl_save: 'Save to use again', fl_savedT: (x) => `“${x}” saved to use again`, fl_updT: (x) => `Saved chain “${x}” updated`, fl_useNow: 'Use it now', fl_saved: 'Saved chains', fl_n: (n) => `${n} steps`, fl_use: 'Use', fl_rm: (x) => `Remove the saved chain “${x}”`, fl_startT: (x) => `Use “${x}” again`, fl_dayAppt: (x) => `Day of “${x}”`, fl_dayFirst: 'Day of the first step', fl_dayHint: 'The other steps keep their distance from this day.', fl_go: 'Create the chain', fl_started: (x, d) => `“${x}” created · ${d.toLowerCase()}`,
     // (v88) the recipe list
     pkRecent: 'Recent', pkCook: 'Can make', pkFav: 'Favourites', pkFolders: 'Folders', pkQuick: 'Quick', pkAll: 'All A–Z', pkFor: (x) => `Recipes for ${x}`,
     pkFound: (n) => `Searching everything · ${n}`, pkN: (n) => `${n} ${n === 1 ? 'recipe' : 'recipes'}`, pkTags: 'Tags', pkNoRecent: 'Nothing cooked yet: try ✓ Can make or All.',
@@ -627,6 +633,12 @@ const dict = {
     r_morning: 'your morning slot', r_afternoon: 'your afternoon slot', r_evening: 'your evening slot',
   },
   it: {
+    // (v137) quello che elimini torna, una ricerca sola, filtri in vista, passi che seguono, fili da riusare
+    tr_title: 'Eliminate di recente', tr_none: 'Niente di eliminato', tr_sub: (n) => `${n} da poter ripristinare`, tr_hint: (n) => `Quello che elimini resta qui ${n} giorni, poi sparisce per sempre.`, tr_when: (d) => `eliminata ${d.toLowerCase()}`, tr_left: (n) => (n === 1 ? 'resta 1 giorno' : `restano ${n} giorni`),
+    tr_back: 'Ripristina', tr_backT: (x) => `«${x}» è tornata`, tr_forever: (x) => `Elimina per sempre «${x}»`, tr_foreverS: 'Elimina per sempre', tr_foreverQ: (x) => `Eliminare per sempre «${x}»? Non potrà tornare.`, tr_empty: 'Elimina tutte per sempre', tr_emptyQ: (n) => (n === 1 ? 'Eliminarla per sempre?' : `Eliminarne ${n} per sempre?`), tr_gone: (x) => `«${x}» eliminata`, tr_goneN: (n) => `${n} cose eliminate`,
+    se_ph: 'Cerca dappertutto', se_recent: 'Aperte di recente', se_start: 'Scrivi una parola: attività, appuntamenti, routine, luoghi, spesa, cose fatte.', se_rout: 'Routine e ricorrenti', se_past: 'Fatte e passate', se_appt: 'Appuntamenti',
+    vf_rm: (x) => `Togli il filtro: ${x}`, kb_add: 'Aggiungi', fw_move: (n) => (n === 1 ? 'Sposta anche il passo dopo' : `Sposta anche i ${n} passi dopo`), fw_moved: (n, d) => `${n === 1 ? '1 passo spostato' : `${n} passi spostati`}${d ? ` · l’ultimo ${d.toLowerCase()}` : ''}`,
+    fl_save: 'Salva per riusarlo', fl_savedT: (x) => `«${x}» salvato per riusarlo`, fl_updT: (x) => `Filo salvato «${x}» aggiornato`, fl_useNow: 'Usalo ora', fl_saved: 'Fili salvati', fl_n: (n) => `${n} passi`, fl_use: 'Usa', fl_rm: (x) => `Togli il filo salvato «${x}»`, fl_startT: (x) => `Riusa «${x}»`, fl_dayAppt: (x) => `Giorno di «${x}»`, fl_dayFirst: 'Giorno del primo passo', fl_dayHint: 'Gli altri passi tengono la loro distanza da questo giorno.', fl_go: 'Crea il filo', fl_started: (x, d) => `«${x}» creato · ${d.toLowerCase()}`,
     // (v88) la lista delle ricette
     pkRecent: 'Recenti', pkCook: 'Si può fare', pkFav: 'Preferite', pkFolders: 'Cartelle', pkQuick: 'Veloci', pkAll: 'Tutte A–Z', pkFor: (x) => `Ricette per ${x}`,
     pkFound: (n) => `Cerca in tutte · ${n}`, pkN: (n) => `${n} ${n === 1 ? 'ricetta' : 'ricette'}`, pkTags: 'Tag', pkNoRecent: 'Ancora niente cucinato: prova ✓ Si può fare o Tutte.',
@@ -1243,6 +1255,12 @@ const dict = {
     r_morning: 'la tua fascia del mattino', r_afternoon: 'la tua fascia del pomeriggio', r_evening: 'la tua fascia serale',
   },
   de: {
+    // (v137) Gelöschtes kommt zurück, eine Suche, sichtbare Filter, Schritte, die folgen, Ketten zum Wiederverwenden
+    tr_title: 'Zuletzt gelöscht', tr_none: 'Nichts gelöscht', tr_sub: (n) => `${n} wiederherstellbar`, tr_hint: (n) => `Gelöschtes bleibt ${n} Tage hier, dann ist es endgültig weg.`, tr_when: (d) => `gelöscht: ${d}`, tr_left: (n) => `noch ${n} ${n === 1 ? 'Tag' : 'Tage'}`,
+    tr_back: 'Wiederherstellen', tr_backT: (x) => `„${x}“ ist wieder da`, tr_forever: (x) => `„${x}“ endgültig löschen`, tr_foreverS: 'Endgültig löschen', tr_foreverQ: (x) => `„${x}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`, tr_empty: 'Alle endgültig löschen', tr_emptyQ: (n) => `${n} endgültig löschen?`, tr_gone: (x) => `„${x}“ gelöscht`, tr_goneN: (n) => `${n} gelöscht`,
+    se_ph: 'Überall suchen', se_recent: 'Zuletzt geöffnet', se_start: 'Tippe ein Wort: Aufgaben, Termine, Routinen, Orte, Einkauf, Erledigtes.', se_rout: 'Routinen und Gespeichertes', se_past: 'Erledigt und vergangen', se_appt: 'Termine',
+    vf_rm: (x) => `Filter entfernen: ${x}`, kb_add: 'Hinzufügen', fw_move: (n) => (n === 1 ? 'Auch den Schritt danach verschieben' : `Auch die ${n} Schritte danach verschieben`), fw_moved: (n, d) => `${n} ${n === 1 ? 'Schritt' : 'Schritte'} verschoben${d ? ` · letzter: ${d}` : ''}`,
+    fl_save: 'Zum Wiederverwenden speichern', fl_savedT: (x) => `„${x}“ gespeichert`, fl_updT: (x) => `Gespeicherte Kette „${x}“ aktualisiert`, fl_useNow: 'Jetzt verwenden', fl_saved: 'Gespeicherte Ketten', fl_n: (n) => `${n} Schritte`, fl_use: 'Verwenden', fl_rm: (x) => `Gespeicherte Kette „${x}“ entfernen`, fl_startT: (x) => `„${x}“ wiederverwenden`, fl_dayAppt: (x) => `Tag von „${x}“`, fl_dayFirst: 'Tag des ersten Schritts', fl_dayHint: 'Die anderen Schritte behalten ihren Abstand zu diesem Tag.', fl_go: 'Kette anlegen', fl_started: (x, d) => `„${x}“ angelegt · ${d}`,
     // (v88) die Rezeptliste
     pkRecent: 'Zuletzt', pkCook: 'Machbar', pkFav: 'Favoriten', pkFolders: 'Ordner', pkQuick: 'Schnell', pkAll: 'Alle A–Z', pkFor: (x) => `Rezepte für ${x}`,
     pkFound: (n) => `Suche in allen · ${n}`, pkN: (n) => `${n} ${n === 1 ? 'Rezept' : 'Rezepte'}`, pkTags: 'Tags', pkNoRecent: 'Noch nichts gekocht: versuch ✓ Machbar oder Alle.',

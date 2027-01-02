@@ -24,6 +24,7 @@ import { updater } from '../appupdate.js';
 import { phone, phoneSettingsHtml, remindByApp } from '../phone.js';
 import { gcalSection, ghConnected } from '../connections.js';
 import { classic } from './impegni.js';
+import { trashList, trashPageHtml } from '../trash.js';
 
 // ---------- view: settings ----------
 
@@ -278,6 +279,7 @@ export function settingsHtml(s, msg) {
     cats: { icon: '🏷', title: t('categories'), sub: t('nCategories', categories().length), body: cats },
     shops: { icon: '📍', title: t('placesTitle'), sub: t('nPlaces', allPlaces().length, shopsList().length), body: shops },
     adv: { icon: '⚙', title: t('advanced'), sub: v2 ? t('advancedSub2') : t('advancedSub'), body: advanced },
+    trash: { icon: '🗑', title: t('tr_title'), sub: trashList().length ? t('tr_sub', trashList().length) : t('tr_none'), body: trashPageHtml() }, // (v137)
     lang: { icon: '🌐', title: t('langLook'), sub: `${LANGS[getLang()] || getLang()} · ${t(`theme_${themeChoice()}`)}`, body: langForm },
   };
   const row = (href, icon, title, sub, ext = false) => `<a class="set-row" href="${href}" ${ext ? 'target="_blank" rel="noopener"' : ''}>

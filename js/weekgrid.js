@@ -8,6 +8,7 @@ import { t } from './i18n.js';
 import { anchorOffset, busyOn, planBusy, deleteBlock, ensureSeries, followParent, isSeries, leadOf, outcomeOf, planTask, seriesBlocks } from './model.js';
 import { addDays, fmtDur, fmtTime, freeSlot, isoDay, nowMinutes, parseDate, today, weekday } from './plan.js';
 import { autoHoursFor, warnConflicts } from './planning.js';
+import { actionsAfterMove } from './following.js';
 import { WINDOWS } from './smart.js';
 import { get, live, upsert } from './store.js';
 import { changed } from './shell.js';
@@ -204,9 +205,11 @@ export function openWeekGrid(task, { block = null, onClose = () => {}, grid = fa
       if (a === 'rm') st.sel = st.sel.filter((p) => key(p) !== `${b1}~${b2}`);
       if (a === 'time') { const p = st.sel.find((q) => key(q) === `${b1}~${b2}`); if (p) p.start = Number(action.split('~')[3]); st.editing = null; }
       if (a === 'go') {
+        const was = moving ? { ...moving } : cur.sel.length === 1 && cur.sel[0].blockId ? { ...get('blocks', cur.sel[0].blockId) } : null; // (v137)
         const r = moving ? moveTo(x, moving, st.sel[0]) : apply(x, cur, st.sel, st.mode, endOf());
         changed();
-        if (r) toast(r);
+        const now = was && get('blocks', was.id); const next = now ? actionsAfterMove(was, now, () => upsert('blocks', was, { silent: true })) : [];
+        if (r) toast(r, next.length ? 7000 : 3200, next);
         onClose('done');
         return;
       }

@@ -3,7 +3,7 @@
 // (the deadline). Abitudini: the routines as a grid, a square a day (only in a list of routines).
 import { catColor, catName, catsOf, esc, relDay } from '../core.js';
 import { t } from '../i18n.js';
-import { outcomeOf } from '../model.js';
+import { outcomeOf, taskIcon } from '../model.js';
 import { addDays, fmtDur, fmtTime, nowMinutes, parseDate, today } from '../plan.js';
 import { get, live, state } from '../store.js';
 import { vmSeg } from '../viewmenu.js';
@@ -37,19 +37,24 @@ export function stateOf(x) {
 const pendBlock = (x) => blocksOf(x).filter((b) => !outcomeOf(b) && isOver(b)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
 const nextBlock = (x) => blocksOf(x).filter((b) => !outcomeOf(b) && !isOver(b)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start))[0];
 const colorOf = (x) => catColor(catsOf(x)[0]) || 'var(--line)';
+const byCat = () => state.settings.taskView === 'kanban' && state.settings.kanbanBy === 'cat';
 function card(x, st) {
   const pb = st === 'pend' ? pendBlock(x) : null; const nb = st === 'planned' ? nextBlock(x) : null;
-  const meta = [fmtDur(x.minutes || 30), pb ? `${relDay(pb.date)} ${fmtTime(pb.start)}` : nb ? `${relDay(nb.date)} ${fmtTime(nb.start)}` : x.due ? t('kbDue', relDay(x.due)) : '', catsOf(x)[0] ? catName(get('categories', catsOf(x)[0])) : ''].filter(Boolean).join(' · ');
+  const meta = [pb ? `${relDay(pb.date)} ${fmtTime(pb.start)}` : nb ? `${relDay(nb.date)} ${fmtTime(nb.start)}` : x.due ? t('kbDue', relDay(x.due)) : '', fmtDur(x.minutes || 30)].filter(Boolean).join(' · ');
+  const c0 = catsOf(x)[0]; const tag = c0 && !byCat() ? `<span class="kb-tag">${esc(catName(get('categories', c0)))}</span>` : '';
   const acts = pb ? `<span class="kb-a"><button type="button" data-action="behind-done" data-id="${esc(pb.id)}">✓ ${esc(t('esDone'))}</button><button type="button" data-action="behind-fail" data-id="${esc(pb.id)}" title="${esc(t('esFail'))}" aria-label="${esc(t('esFail'))}">✕</button></span>` : '';
-  return `<div class="kb-c${st === 'pend' ? ' pend' : ''}${st === 'done' ? ' done' : ''}" style="--c:${esc(colorOf(x))}" data-kid="${esc(x.id)}" data-kst="${esc(st)}"${x.repeat ? ' data-krep="1"' : ''}><button type="button" class="kb-t" data-action="task-view" data-id="${esc(x.id)}">${st === 'done' ? '✓ ' : ''}${esc(x.title)}<small>${esc(meta)}</small></button>${acts}</div>`;
+  return `<div class="kb-c${st === 'pend' ? ' pend' : ''}${st === 'done' ? ' done' : ''}" style="--c:${esc(colorOf(x))}" data-kid="${esc(x.id)}" data-kst="${esc(st)}"${x.repeat ? ' data-krep="1"' : ''}><button type="button" class="kb-t" data-action="task-view" data-id="${esc(x.id)}"><b>${st === 'done' ? '✓ ' : x.repeat ? '↻ ' : taskIcon(x)}${esc(x.title)}</b><small>${esc(meta)}</small>${tag}</button>${acts}</div>`;
 }
-const col = (title, list, st, extra = '', key = st) => `<section class="kb-col${extra}" data-kcol="${esc(key || '')}"><h4>${esc(title)}<span>${list.length}</span></h4>${list.slice(0, 40).map((x) => card(x, st || stateOf(x))).join('') || `<p class="kb-e">—</p>`}${list.length > 40 ? `<p class="kb-e">${esc(t('nMore', list.length - 40))}</p>` : ''}</section>`;
+// (v137) a column has its own colour: a tint, a pill with its name, how many things and how long they take; ＋ at the
+// bottom adds one there (not where things only end up: Da segnare, Fatte)
+const ST_COLOR = { toplan:'var(--muted)', planned:'var(--accent)', pend:'var(--warn)', done:'var(--green)' };
+const col = (title, list, st, extra = '', key = st, color = ST_COLOR[st]) => { const min = list.reduce((n, x) => n + (x.minutes || 30), 0); return `<section class="kb-col${extra}" data-kcol="${esc(key || '')}" style="--k:${esc(color)}"><h4><span class="kb-pill"><i></i>${esc(title)}</span><small>${list.length}${list.length && st !== 'done' ? ` · ${esc(fmtDur(min))}` : ''}</small></h4>${list.slice(0, 40).map((x) => card(x, st || stateOf(x))).join('')}${list.length > 40 ? `<p class="kb-e">${esc(t('nMore', list.length - 40))}</p>` : ''}${['pend', 'done'].includes(st) ? (list.length ? '' : '<p class="kb-e">—</p>') : `<button type="button" class="kb-add" data-action="kb-add" data-id="${esc(key)}">＋ ${esc(t('kb_add'))}</button>`}</section>`; };
 
 export function kanbanHtml(list, done) {
   const open = list.filter((x) => !x.done);
   if (state.settings.kanbanBy === 'cat') {
     const by = new Map(); for (const x of open) { const c = catsOf(x)[0] || ''; if (!by.has(c)) by.set(c, []); by.get(c).push(x); }
-    return `<div class="kb kb-cat">${[...by.entries()].map(([c, l]) => col(c ? catName(get('categories', c)) : t('noCategory'), l, null, '', `cat:${c}`)).join('')}</div>`;
+    return `<div class="kb kb-cat">${[...by.entries()].map(([c, l]) => col(c ? catName(get('categories', c)) : t('noCategory'), l, null, '', `cat:${c}`, catColor(c) || 'var(--muted)')).join('')}</div>`;
   }
   const g = { toplan:[], planned:[], pend:[] }; for (const x of open) g[stateOf(x)]?.push(x);
   const fin = [...done, ...list.filter((x) => x.done)].slice(0, 30);

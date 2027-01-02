@@ -135,7 +135,8 @@ export function upsert(collection, item, { silent = false, at = null } = {}) {
   return rec;
 }
 
-export function remove(collection, id) {
+// `was` (v137): what the tombstone keeps of a deleted task, so it can come back (trash.js).
+export function remove(collection, id, was = null) {
   const list = state[collection];
   const i = list.findIndex((x) => x.id === id);
   if (i < 0) return;
@@ -143,6 +144,7 @@ export function remove(collection, id) {
   // A tombstone keeps its date so it lands in (and deletes from) the right monthly file.
   const tomb = { id, deleted: true, updatedAt: stamp() };
   if (field && list[i][field]) tomb[field] = list[i][field];
+  if (was) tomb.was = was;
   list[i] = tomb;
   touch(collection, tomb);
   persist(collection);

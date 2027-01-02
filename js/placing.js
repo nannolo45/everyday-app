@@ -13,6 +13,7 @@ import { busyOn, planBusy, conflictsOn, conflictText, countedOf, evSkipOf, rsvpA
 import { isEvent } from './kinds.js';
 import { addDays, fmtDur as fmtDurShort, fmtTime, freeSlot, isOccurrence, nowMinutes, parseDate, ruleAt, today } from './plan.js';
 import { autoHoursFor, fixConflict } from './planning.js';
+import { actionsAfterMove } from './following.js';
 import { WINDOWS } from './smart.js';
 import { isRoutine } from './routines.js';
 import { changed } from './shell.js';
@@ -55,8 +56,9 @@ const done = (made, undo, extra = {}) => {
   // (v75) one bar: where it went, and what's wrong with it (an overlap, or not enough free time)
   const b = get('blocks', made.id);
   const c = conflictsOn(b.date).find((x) => x.ids.includes(b.id) && x.type === 'overlap');
+  const next = extra.from && !extra.then ? actionsAfterMove(extra.from, b, undo) : []; // (v137) the steps after it
   const warn = c ? ` · ⚠ ${conflictText(c)}` : extra.short > 0 ? ` · ⚠ ${t('placeShort', fmtDurShort(extra.short))}` : '';
-  toast(`${t('plannedToast', relDay(made.date), fmtTime(made.start + leadOf(get('tasks', made.taskId))))}${warn}`, warn ? 7000 : 5000, [{ label: t('undo'), run: () => { undo(); if (extra.alsoUndo) extra.alsoUndo(); changed(); toast(t('undone')); } }]);
+  toast(`${t('plannedToast', relDay(made.date), fmtTime(made.start + leadOf(get('tasks', made.taskId))))}${warn}`, warn || next.length ? 7000 : 5000, [{ label: t('undo'), run: () => { undo(); if (extra.alsoUndo) extra.alsoUndo(); changed(); toast(t('undone')); } }, ...next]);
 };
 const undoNew = (b) => () => { if (get('blocks', b.id)) remove('blocks', b.id); };
 // Put task or routine `x` on `date` at `start` (the block's start). `occ`: the turn it was dragged as.
@@ -110,7 +112,7 @@ export function moveBlockTo(id, date, start, ex = {}) {
   const before = { ...b };
   const m = upsert('blocks', { ...b, date, start, auto: false }, { silent: true });
   followParent(m);
-  done(m, () => upsert('blocks', before, { silent: true }), ex);
+  done(m, () => upsert('blocks', before, { silent: true }), { ...ex, from: before });
 }
 
 // ---------- (v70) taking someone's place, and choosing who stays ----------

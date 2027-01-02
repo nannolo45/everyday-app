@@ -102,6 +102,7 @@ export function renderShell() {
     a.querySelector('.label').textContent = t(`tab${a.dataset.tab.charAt(0).toUpperCase()}${a.dataset.tab.slice(1)}`);
   }
   const gear = $('#gear'); if (gear) { gear.setAttribute('aria-label', t('gearSettings')); gear.title = t('gearSettings'); const gl = $('#gear-label'); if (gl) gl.textContent = t('gearSettings'); }
+  const find = $('#find'); if (find) { find.setAttribute('aria-label', t('se_ph')); find.title = `${t('se_ph')} (Ctrl+K)`; }
   updateSyncBadge();
 }
 

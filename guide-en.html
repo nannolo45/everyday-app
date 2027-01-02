@@ -171,14 +171,14 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 
 <h3 id="filters-order-and-look">Filters, order and look</h3>
 <p>The bar under the title is the same in every view: <strong>search</strong> (it looks in the titles, notes, places, steps and checklists of the view), <strong>⇅ Filters</strong> and <strong>☰ List ▾</strong>.</p>
-<p><strong>Filters</strong> opens a sheet with <em>Sort and group</em> (Deadline, Date added, When, Category, Kind, Length: tap it again to reverse it, and <strong>⚡ Quick</strong> for short things), and the filters <em>Kind</em>, <em>State</em>, <em>When</em>, <em>Category</em> and <em>Length</em>. <strong>Show</strong> applies them; type a name at the bottom and <strong>＋ Save view</strong> to make it a new view. Closed, the button says how many filters are on: <em>Filters · 1</em>.</p>
+<p><strong>Filters</strong> opens a sheet with <em>Sort and group</em> (Deadline, Date added, When, Category, Kind, Length: tap it again to reverse it, and <strong>⚡ Quick</strong> for short things), and the filters <em>Kind</em>, <em>State</em>, <em>When</em>, <em>Category</em> and <em>Length</em>. <strong>Show</strong> applies them; type a name at the bottom and <strong>＋ Save view</strong> to make it a new view. Closed, the button says how many filters are on: <em>Filters · 1</em>. The ones that are on also sit above the list, each with its ✕ to take it off.</p>
 <p><img class="ph" loading="lazy" alt="Filters: order, kind, state, when, category, length" src="guide/en/26-task-tools.webp" /><img class="dk" loading="lazy" alt="Filters: order, kind, state, when, category, length" src="guide/en/desk/26-task-tools.webp" /></p>
 
 <p><strong>☰ List ▾</strong> chooses how the view looks:</p>
 <ul>
 <li><strong>List</strong>: things one under the other; <em>Rows</em> Roomy or Compact.</li>
 <li><strong>Boxes</strong>: a box per category, per when or per length.</li>
-<li><strong>Kanban</strong>: columns by state (to plan, planned, to mark, done).</li>
+<li><strong>Kanban</strong>: columns by state (to plan, planned, to mark, done) or by category, each with its colour, how many things it holds and how many hours they take. Drag a card to another column to move it; the <strong>+</strong> at the bottom of a column adds a thing there.</li>
 <li><strong>Matrix</strong>: importance × urgency.</li>
 <li><strong>Habits</strong>: a square a day for each routine (only in routine views).</li>
 </ul>
@@ -187,6 +187,10 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 
 <p><img class="ph" loading="lazy" alt="Boxes: things by category" src="guide/en/61-boxes.webp" /><img class="dk" loading="lazy" alt="Boxes: things by category" src="guide/en/desk/61-boxes.webp" /></p>
 
+<h3 id="search-everything">Search everything</h3>
+<p>The <strong>🔍</strong> at the top of every page looks everywhere at once: tasks, appointments, routines, places, the shopping, what you've done and the settings pages. On a computer, <em>Ctrl+K</em> (⌘K on a Mac) or <em>/</em> opens it. Before you type, it shows what you opened lately.</p>
+<h3 id="deleting">Deleting, and getting things back</h3>
+<p>When you delete a thing it goes at once, and the bar at the bottom has <em>Undo</em>. If you change your mind later, Settings → <strong>Recently deleted</strong> keeps it for 30 days: <em>Restore</em> puts it back with its place on the plan. After that it goes for good.</p>
 <h3 id="done-and-the-archive">Done and the archive</h3>
 <p><strong>✓ Done</strong> lists what you've finished, newest first; ↺ opens it again. <strong>📦 Archive all</strong> takes done things out of the app and saves them in a file in your repository (<code>archive/YYYY-MM.json</code>), so the app stays light. You'll find them in Settings → Advanced → Sync with GitHub → <strong>📦 Archive</strong>, month by month, with <em>Restore</em>; there you can also switch on <em>Archive by itself</em> (things done more than 30 days ago).</p>
 <p><img class="ph" loading="lazy" alt="Done, with Archive all" src="guide/en/63-done.webp" /><img class="dk" loading="lazy" alt="Done, with Archive all" src="guide/en/desk/63-done.webp" /></p>
@@ -259,7 +263,7 @@ html.desk .desk-only{background:var(--card);border-radius:14px;padding:2px 16px}
 <ul>
 <li><strong>Agenda</strong>: the day as a list, with the free time in between (above). <em>What's done</em>: folded in one line or in the list.</li>
 <li><strong>By the hour</strong>: the timeline, with blocks to drag; the red line is now. At the bottom, the <em>To plan</em> drawer; <em>✦ Plan for me</em> and <em>+ Add</em> at the top.</li>
-<li><strong>Scaletta</strong>: your <strong>chains</strong>, that is things made of steps in order (an appointment with what to do before it, a project). Each step says whether it's done, whether it <em>can be done</em>, or what it's waiting for; <em>+ New chain</em> makes one. Below, the day's loose things.</li>
+<li><strong>Scaletta</strong>: your <strong>chains</strong>, that is things made of steps in order (an appointment with what to do before it, a project). Each step says whether it's done, whether it <em>can be done</em>, or what it's waiting for; <em>+ New chain</em> makes one. Below, the day's loose things. When you move a step to another day, the bar at the bottom offers to move the steps after it too, by as many days. <strong>Save to use again</strong> keeps a chain you do more than once, like a trip: under <em>Saved chains</em>, <em>Use</em> asks for a name and a day and creates it again, with the steps the same distance apart.</li>
 <li><strong>Map</strong>: time runs down the side and the categories go in columns (<em>lanes</em>), so you see how the day or week is spread out; on a computer, hovering over a block opens its card.</li>
 </ul>
 <p><img class="ph" loading="lazy" alt="By the hour" src="guide/en/65-hours.webp" /><img class="dk" loading="lazy" alt="By the hour" src="guide/en/desk/65-hours.webp" /></p>
