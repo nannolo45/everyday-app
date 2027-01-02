@@ -5,8 +5,9 @@ import { detectLang, getLang, setLang, t } from './i18n.js';
 import { setDecimalSeparator } from './parse.js';
 import { today } from './plan.js';
 import { cancelScheduledSync, render, runSync } from './shell.js';
-import { COLLECTIONS, get, live, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, state, upsert } from './store.js';
-import { isConfigured, pauseSync, resumeSync, testConnection } from './sync.js';
+import { COLLECTIONS, forgetServerSide, get, live, mergeLists, pendingCount, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, sendEverything, serverOn, SHARDED, shardOf, state, upsert } from './store.js';
+import { cleanUrl, missingOnServer, refreshLive, serverName, tryServer } from './server.js';
+import { githubConfigured, isConfigured, pauseSync, readWholeRepo, resumeSync, syncNow, testConnection } from './sync.js';
 import { updater } from './appupdate.js';
 import { gcalKeys, gcalReady, gcalRunning, gcalSyncNow } from './gcal.js';
 import { remindByApp, remindSettingsHtml } from './phone.js';
@@ -66,7 +67,13 @@ export async function saveGcalKeys() {
 }
 
 // Connected = saved and tested (or, for setups from before this check existed, synced at least once).
-export function ghConnected() { return isConfigured() && (state.meta.ghOk ?? Boolean(state.meta.lastSync)); }
+export function ghConnected() { return serverOn() || (isConfigured() && (state.meta.ghOk ?? Boolean(state.meta.lastSync))); }
+// Where the data is kept, for showing it; and what went wrong at the last sync ('' = nothing, or just no connection).
+export const homeName = () => (serverOn() ? serverName() : `${state.settings.owner}/${state.settings.repo}`);
+export function syncProblemText() {
+  const e = state.meta.lastError; if (!e || e === 'network') return '';
+  return `${serverOn() && state.meta.lastErrorOutside ? `${t('srvOutside')} ` : ''}${t(`err_${e}`)}`;
+}
 
 // Everything this device holds, gone (the repos are untouched): for handing a device to someone
 // else, or a fresh start. Settings stay.
@@ -76,6 +83,7 @@ export async function wipeLocalData() {
   await pauseSync();
   try {
     for (const c of [...COLLECTIONS, ...Object.keys(RICETTE)]) await replaceCollection(c, []);
+    if (serverOn()) await forgetServerSide();
     await resetSharedSettings();
     await saveSettings({ travelCache: {} });
     await saveMeta({ dirty: false, dirtyShards: {}, syncedShards: {}, lastSync: null, lastError: null, ricetteSynced: null });
@@ -112,6 +120,73 @@ export async function saveGithub(form, { fresh = null } = {}) {
     ui.connMsg = state.meta.lastError ? `err_${state.meta.lastError}` : 'connected';
     render();
   }
+}
+
+// ---------- (v140) your own server ----------
+// Other tabs of this browser still have the old connection in memory: they start again.
+const tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('everyday-home');
+if (tabs) tabs.onmessage = () => location.reload();
+
+// Connects to the server and, when this device was on GitHub, brings everything over first: a last sync with GitHub,
+// then every month and the archive. Until all of it has been read nothing changes here; the switch itself is one step;
+// and what goes up waits on this device until the server has it. The repository is never touched.
+export async function saveServer(form) {
+  const url = cleanUrl(form.url.value); const key = form.key.value.trim() || state.settings.serverKey || '';
+  const say = (m) => { ui.srvMsg = m; render(); };
+  if (ui.srvBusy) return;
+  ui.srvDraft = { url: form.url.value, key: form.key.value };
+  if (!url || !key) { say('err_srvMissing'); return; }
+  ui.srvBusy = true; say('srvTrying');
+  const again = serverOn() && url === state.settings.serverUrl;
+  try {
+    const res = await tryServer({ url, key });
+    if (!res.ok) { say(`err_${res.error}`); return; }
+    if (again) await saveSettings({ serverKey: key }); // same server, a new key: nothing to move
+    else {
+      const fromGithub = !serverOn() && githubConfigured();
+      if (fromGithub) {
+        say('srvReading');
+        cancelScheduledSync();
+        const r = await syncNow();
+        if (!r.ok && !(r.error && state.meta.lastErrorOutside)) { say('err_srvGithubFirst'); return; }
+      }
+      cancelScheduledSync(); await pauseSync();
+      try {
+        if (fromGithub) {
+          const months = await readWholeRepo({ url, key });
+          for (const [c, list] of Object.entries(months)) await replaceCollection(c, mergeLists(list, state[c]));
+        }
+        await sendEverything({ url, key, moved: fromGithub });
+        await saveMeta({ lastSync: null, lastError: null });
+      } finally { resumeSync(); }
+      tabs?.postMessage('moved');
+    }
+    ui.editServer = false; ui.srvDraft = null;
+    say('srvSending');
+    await runSync();
+    refreshLive();
+    if (state.meta.lastError && !state.meta.lastErrorOutside) { say('srvLater'); return; }
+    const missing = await missingOnServer(COLLECTIONS);
+    if (missing) { say('err_srvMissingSome'); return; }
+    say('srvDone'); toast(t('connected'));
+  } catch (e) { console.error(e); say('err_srvMove'); } finally { ui.srvBusy = false; render(); }
+}
+// Back to GitHub (or to this device only). Never with something still waiting for the server.
+export async function leaveServer() {
+  cancelScheduledSync();
+  const r = await syncNow();
+  if (pendingCount() || !(r.ok || state.meta.lastErrorOutside)) { toast(t('srvOffWait'), 6000); return; }
+  await pauseSync();
+  try {
+    await saveSettings({ serverUrl: '', serverKey: '' });
+    await forgetServerSide();
+    // Every month goes back to the repository too, not only the recent ones.
+    const dirtyShards = {};
+    for (const c of Object.keys(SHARDED)) for (const x of state[c]) dirtyShards[`${c}/${shardOf(c, x)}`] = Date.now();
+    await saveMeta({ dirty: true, dirtyShards, syncedShards: {}, lastSync: null, lastError: null });
+  } finally { resumeSync(); }
+  tabs?.postMessage('moved');
+  ui.srvMsg = ''; refreshLive(); render(); runSync();
 }
 
 // (v95) The repository a Ricette / Palestra form names: «repo», «owner/repo», or the owner typed under

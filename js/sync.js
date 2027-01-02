@@ -1,8 +1,10 @@
 // Two-way sync of local collections with JSON files in a private GitHub repository.
 // Plain collections live in data/<name>.json, monthly ones in data/<name>/<YYYY-MM>.json.
+// (v140) Or with your own server (server.js): then only Ricette's and Palestra's files still come from GitHub.
 import {
-  state, COLLECTIONS, SHARDED, RICETTE, PALESTRA, PAL_SESSIONS, PAL_CONTRACT, contractVersion, READ_ONLY, CONTRACT_FILES, contractTooNew, shardOf, mergeLists, purgeTombstones, serialize, replaceCollection, saveMeta,
+  state, COLLECTIONS, SHARDED, RICETTE, PALESTRA, PAL_SESSIONS, PAL_CONTRACT, contractVersion, READ_ONLY, CONTRACT_FILES, contractTooNew, shardOf, mergeLists, purgeTombstones, serialize, replaceCollection, putCollection, saveMeta, serverOn, pendingCount,
 } from './store.js';
+import { putServerFile, serverFile, serverFiles, SyncError, syncWithServer } from './server.js';
 
 // ---------- meals cooked here, counted in Ricette (contract v1: Everyday's one write to recipes.json) ----------
 // A meal ticked done queues {recipeId, blockId, at}; the next sync adds them to the recipe's cookedCount and
@@ -32,10 +34,14 @@ export function pathFor(collection, shard = null) {
   return shard ? `data/${collection}/${shard}.json` : `data/${collection}.json`;
 }
 
-export function isConfigured() {
+export function githubConfigured() {
   const s = state.settings;
   return Boolean(s.owner && s.repo && s.token);
 }
+// Everyday's data has a home outside this device: the server, or the GitHub repository.
+export function isConfigured() { return serverOn() || githubConfigured(); }
+// Has this device got the plan of that month from there? (The server sends everything at once.)
+export function monthKnown(month) { return serverOn() ? Boolean(state.meta.lastSync) : Boolean(state.meta.syncedShards?.[`blocks/${month}`]); }
 
 function branch() { return state.settings.branch || 'main'; }
 
@@ -71,10 +77,6 @@ function api(path, init = {}, repo = state.settings.repo, token = null) {
   });
 }
 
-class SyncError extends Error {
-  constructor(code, status) { super(code); this.code = code; this.status = status; }
-}
-
 function fail(res) {
   if (res.status === 401) return new SyncError('auth', 401);
   if (res.status === 403) return new SyncError('forbidden', 403);
@@ -95,7 +97,8 @@ function b64encode(text) {
   return btoa(bin);
 }
 
-async function getFile(path, repo) {
+async function getFile(path, repo, strict = false) {
+  if (repo === undefined && serverOn()) { const f = await serverFile(path); return { sha: f.sha, data: f.text == null ? [] : JSON.parse(f.text) }; }
   const ref = encodeURIComponent(branch());
   const res = await api(`contents/${path}?ref=${ref}`, {}, repo);
   if (res.status === 404) return { sha: null, data: [] };
@@ -110,11 +113,13 @@ async function getFile(path, repo) {
     text = await raw.text();
   }
   let data = [];
-  try { data = JSON.parse(text); } catch { data = []; }
+  try { data = JSON.parse(text); } catch { data = null; }
+  if (strict && !Array.isArray(data)) throw new SyncError('http');
   return { sha: meta.sha, data: Array.isArray(data) ? data : [] };
 }
 
 async function putFile(path, text, sha, repo) {
+  if (repo === undefined && serverOn()) return putServerFile(path, text, sha);
   const body = { message: `everyday: update ${path}`, content: b64encode(text), branch: branch() };
   if (sha) body.sha = sha;
   const res = await api(`contents/${path}`, {
@@ -224,11 +229,15 @@ export function syncNow() {
   // Already syncing: ask for another round. If that run had just finished its loop, start a new one.
   if (running) { again = true; return running.then(() => (again ? syncNow() : { ok: true })); }
   runGen = generation;
+  let outside = false; // past Everyday's own data: a problem from here on is Ricette's or Palestra's
   running = (async () => {
     try {
       do {
-        again = false;
-        for (const c of COLLECTIONS) {
+        again = false; outside = false;
+        if (serverOn()) {
+          await syncWithServer(stillCurrent);
+          await saveMeta({ lastSync: Date.now() });
+        } else for (const c of COLLECTIONS) {
           if (!SHARDED[c]) { await syncFile(c, null); continue; }
           for (const shard of shardsToSync(c)) {
             const key = `${c}/${shard}`;
@@ -240,6 +249,7 @@ export function syncNow() {
             await saveMeta({ dirtyShards, syncedShards: { ...state.meta.syncedShards, [key]: Date.now() } });
           }
         }
+        outside = true;
         if (ricetteConfigured()) {
           for (const [c, path] of Object.entries(RICETTE)) await syncFile(c, null, state.settings.ricetteRepo, path);
         }
@@ -248,13 +258,13 @@ export function syncNow() {
           for (const [c, path] of Object.entries(PALESTRA)) await syncFile(c, null, repo, path);
           await syncSessions(repo);
         }
-        await saveMeta({ dirty: again, lastSync: Date.now(), lastError: null, palestraSynced: palestraConfigured() ? Date.now() : state.meta.palestraSynced, ricetteSynced: ricetteConfigured() ? Date.now() : state.meta.ricetteSynced });
+        await saveMeta({ dirty: again || (serverOn() && pendingCount() > 0), lastSync: Date.now(), lastError: null, lastErrorOutside: false, palestraSynced: palestraConfigured() ? Date.now() : state.meta.palestraSynced, ricetteSynced: ricetteConfigured() ? Date.now() : state.meta.ricetteSynced });
       } while (again);
       return { ok: true };
     } catch (e) {
       if (e instanceof SyncError && e.code === 'cancelled') return { cancelled: true };
       const code = e instanceof SyncError ? e.code : (e instanceof TypeError || e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'network' : 'unknown');
-      await saveMeta({ lastError: code });
+      await saveMeta({ lastError: code, lastErrorOutside: outside });
       return { error: code };
     } finally {
       running = null;
@@ -277,6 +287,7 @@ export async function fetchRicettePhoto(path) {
 // (v132) A file of the data repository as text (null when missing), and writing it back: used by the
 // Google Calendar sync (gcal.js), which runs in the app now instead of a GitHub workflow.
 export async function readRepoText(path) {
+  if (serverOn()) return serverFile(path);
   const ref = encodeURIComponent(branch());
   const res = await api(`contents/${path}?ref=${ref}`);
   if (res.status === 404) return { sha: null, text: null };
@@ -292,6 +303,7 @@ export function writeRepoText(path, text, sha) { return putFile(path, text, sha)
 // Everything the Google Calendar sync wrote: the status file and the monthly event files.
 // Used when a repository was copied from someone else's and carries their calendar.
 async function listDir(path, repo) {
+  if (repo === undefined && serverOn()) return (await serverFiles(`${path}/`)).map((p) => ({ type: 'file', path: p, name: p.split('/').pop() }));
   const res = await api(`contents/${path}?ref=${encodeURIComponent(branch())}`, {}, repo);
   if (res.status === 404) return [];
   if (!res.ok) throw fail(res);
@@ -306,6 +318,11 @@ async function deleteFile(path, sha, repo) {
   if (!res.ok && res.status !== 404) throw fail(res);
 }
 export async function removeCalendarData() {
+  if (serverOn()) {
+    const n = state.events.filter((x) => !x.deleted).length;
+    await putCollection('events', []); await putCollection('gcal', []);
+    return n;
+  }
   const files = [];
   const status = await getFile('data/gcal.json');
   if (status.sha) files.push({ path: 'data/gcal.json', sha: status.sha });
@@ -358,4 +375,29 @@ export async function unarchive(month, ids) {
   let out = [];
   await editArchive(month, (data) => { out = data.filter((y) => ids.includes(y.id)); return data.filter((y) => !ids.includes(y.id)); });
   return out;
+}
+
+// ---------- (v140) moving to your own server ----------
+// Everything in the GitHub repository, every month included, read before anything changes; the repository stays as it is.
+// A file that can't be read stops the move. Archived things and the calendar sync's notes go straight to the server (`to`).
+export async function readWholeRepo(to) {
+  const months = {};
+  for (const c of Object.keys(SHARDED)) {
+    months[c] = [];
+    for (const f of await listDir(`data/${c}`)) if (f.name.endsWith('.json')) months[c].push(...(await getFile(f.path, undefined, true)).data);
+  }
+  for (const f of await listDir('archive')) {
+    const mine = (await getFile(f.path, undefined, true)).data;
+    for (let i = 0; ; i++) {
+      const there = await serverFile(f.path, to);
+      const had = there.text == null ? [] : JSON.parse(there.text);
+      const add = mine.filter((x) => !had.some((y) => y.id === x.id));
+      if (!add.length || await putServerFile(f.path, `${JSON.stringify([...had, ...add], null, 1)}\n`, there.sha, to)) break;
+      if (i === 3) throw new SyncError('conflict');
+    }
+  }
+  const notes = 'data/gcal-state.json';
+  const cal = await readRepoText(notes);
+  if (cal.text != null && (await serverFile(notes, to)).text == null) await putServerFile(notes, cal.text, null, to);
+  return months;
 }

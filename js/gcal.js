@@ -13,8 +13,8 @@
 // devices in data/gcal-state.json, so a phone and a laptop can both run it.
 
 import { getLang } from './i18n.js';
-import { get, live, remove, replaceCollection, saveMeta, serialize, state, upsert, kvGet, kvSet } from './store.js';
-import { isConfigured, isSyncing, readRepoText, writeRepoText } from './sync.js';
+import { get, live, putCollection, remove, saveMeta, serialize, serverOn, state, upsert, kvGet, kvSet } from './store.js';
+import { isConfigured, isSyncing, monthKnown, readRepoText, writeRepoText } from './sync.js';
 
 const API = 'https://www.googleapis.com/calendar/v3';
 const CAL_NAME = 'Everyday';
@@ -173,7 +173,7 @@ export async function run({ g, now = new Date() }) {
   const timeMax = new Date(Date.UTC(ly, lm, 1)).toISOString();
   // The plan goes to Google only for months this device has the blocks of (downloaded at least once),
   // so a month it has never seen is never taken for an empty one.
-  const planMonths = new Set(months.filter((m) => !isConfigured() || state.meta.syncedShards?.[`blocks/${m}`] || state.meta.dirtyShards?.[`blocks/${m}`]));
+  const planMonths = new Set(months.filter((m) => !isConfigured() || monthKnown(m) || state.meta.dirtyShards?.[`blocks/${m}`]));
 
   const calendars = await g.all('/users/me/calendarList', { minAccessRole: 'reader' });
   const primary = calendars.find((c) => c.primary) || calendars[0];
@@ -244,13 +244,13 @@ export async function run({ g, now = new Date() }) {
   // Written to the data repository first (the other devices read them from there), then here.
   for (const m of months) {
     const text = serialize(byMonth[m]);
-    if (isConfigured()) {
+    if (isConfigured() && !serverOn()) { // (v140) the server gets them as records, just below
       const f = await readRepoText(`data/events/${m}.json`);
       if (f.text !== text && !(f.text == null && !byMonth[m].length)) await writeRepoText(`data/events/${m}.json`, text, f.sha);
     }
   }
   const inMonths = (x) => months.includes(String(x.date || '').slice(0, 7));
-  await replaceCollection('events', [...state.events.filter((x) => !inMonths(x)), ...months.flatMap((m) => byMonth[m])].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)));
+  await putCollection('events', [...state.events.filter((x) => !inMonths(x)), ...months.flatMap((m) => byMonth[m])].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)));
 
   // Copies left in another "Everyday" calendar: removed, so they show nowhere twice.
   for (const cal of others) {
@@ -357,15 +357,20 @@ export async function run({ g, now = new Date() }) {
 
 // The status (shown in Settings): written to the repository only when something in it changed or it is
 // over 2 hours old, so a sync with nothing new makes no commit.
+const sameStatus = (old, status) => old && JSON.stringify({ ...old, updatedAt: 0, lastRun: '' }) === JSON.stringify({ ...status, updatedAt: 0, lastRun: '' })
+  && Date.now() - Date.parse(old.lastRun) < 2 * 3600e3;
 async function writeStatus(status) {
   await saveMeta({ gcalLastRun: status.lastRun, gcalError: status.error || null });
+  if (serverOn()) {
+    const now = get('gcal', status.id);
+    if (!sameStatus(now, status)) await putCollection('gcal', [status]);
+    return;
+  }
   const path = 'data/gcal.json';
   const f = await readShared(path);
   const old = parse(f.text, [])[0];
-  const same = old && JSON.stringify({ ...old, updatedAt: 0, lastRun: '' }) === JSON.stringify({ ...status, updatedAt: 0, lastRun: '' })
-    && Date.now() - Date.parse(old.lastRun) < 2 * 3600e3;
-  if (!same) await writeShared(path, `${JSON.stringify([status], null, 1)}\n`, f.sha);
-  await replaceCollection('gcal', [status]);
+  if (!sameStatus(old, status)) await writeShared(path, `${JSON.stringify([status], null, 1)}\n`, f.sha);
+  await putCollection('gcal', [status]);
 }
 
 // ---------- when it runs ----------
