@@ -8,7 +8,7 @@ import { addDays, autoTemplatesFor, completeTask, fmtDur, fmtTime, freeSlot, imp
 import { prepMinutes } from './recipes.js';
 import { findConflicts, freeIntervals, placeGroceries, placePrep, spreadTasks, windowOn, WINDOWS } from './smart.js';
 import { contractTooNew, get, has, live, remove, state, uid, upsert } from './store.js';
-import { isConfigured, queueCooked, ricetteConfigured, unqueueCooked } from './sync.js';
+import { isConfigured, monthKnown, queueCooked, ricetteConfigured, unqueueCooked } from './sync.js';
 import { hereNow, isTravelStep, legMinutes, ownMinutes, realSteps, travelCache, travelCfg, travelOf } from './travel-plan.js';
 import { closedAt, hoursFields, placeHours, placeOfTask } from './places.js';
 import { placeNotFound } from './travel.js';
@@ -1067,7 +1067,7 @@ export function applyTemplate(tpl, date) {
 // another device, that version always wins when the devices sync.
 export function autoApply(date) {
   if (date < today()) return;
-  if (isConfigured() && !state.meta.syncedShards?.[`blocks/${date.slice(0, 7)}`]) return; // wait for the month's data
+  if (isConfigured() && !monthKnown(date.slice(0, 7))) return; // wait for the month's data
   for (const tpl of autoTemplatesFor(templates(), date)) {
     for (const b of templateBlocks(tpl, date)) if (!has('blocks', b.id)) upsert('blocks', b, { silent: true, at: 1 });
   }

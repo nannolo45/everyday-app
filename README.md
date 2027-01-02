@@ -87,7 +87,14 @@ with the same merge rules, so both apps can be open at once. The shopping and pa
 
 Planned blocks are stored one file per month (`data/blocks/2026-10.json`), so each sync stays small no matter how
 long you use the app. Each device keeps last month, this month, next month and any month you open in sync.
-When two devices change the same thing, the most recent change wins, record by record.
+When two devices change the same thing, the most recent change wins, record by record (with your own server: field by field).
+
+## Your own server (v140, instead of GitHub)
+
+Everyday's data can live on a server of yours, such as a NAS, instead of a GitHub repository: see
+[server/README.md](server/README.md). Every device keeps a full copy and works offline; edits wait on the device until
+the server has them, and changes made on two devices are joined field by field. Ricette and Palestra still sync through
+their own GitHub repositories.
 
 ## Setup (about 10 minutes, once)
 

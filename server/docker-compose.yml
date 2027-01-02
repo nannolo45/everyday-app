@@ -1,0 +1,53 @@
+# Everyday on a NAS, reached from anywhere through Tailscale. Paste this as it is into the NAS's Docker app
+# (UGREEN: Docker › Project › Create), put your key where it says so, and start it. Steps: server/README.md.
+#
+# At every start the app container takes the latest version from GitHub; without internet it starts the one it has.
+services:
+  app:
+    image: node:24-alpine
+    container_name: everyday
+    restart: unless-stopped
+    environment:
+      EVERYDAY_DATA: /data
+      NODE_NO_WARNINGS: "1"
+    volumes:
+      - ./data:/data        # your data, and a copy a day in data/backups
+      - app:/app
+      - serve:/serve
+    ports:
+      - "8787:8787"         # http://<the NAS>:8787 at home; remove this line to allow only Tailscale
+    command:
+      - sh
+      - -c
+      - |
+        rm -rf /app/new && mkdir -p /app/new
+        if wget -qO /tmp/app.tgz https://codeload.github.com/nannolo45/everyday-app/tar.gz/refs/heads/main && tar xzf /tmp/app.tgz -C /app/new --strip-components 1 && [ -f /app/new/server/server.mjs ]; then
+          rm -rf /app/now && mv /app/new /app/now
+        fi
+        cp /app/now/server/tailscale.json /serve/serve.json
+        exec node /app/now/server/server.mjs
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/api/hello"]
+      interval: 10s
+      retries: 30
+
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: everyday-tailscale
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      TS_AUTHKEY: PUT-YOUR-TAILSCALE-KEY-HERE
+      TS_AUTH_ONCE: "true"      # the key is needed the first time only
+      TS_HOSTNAME: everyday     # the address: https://everyday.<your tailnet>.ts.net
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /serve/serve.json
+    volumes:
+      - ./tailscale:/var/lib/tailscale
+      - serve:/serve
+
+volumes:
+  app:
+  serve:

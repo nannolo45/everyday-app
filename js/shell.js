@@ -6,7 +6,7 @@ import { t } from './i18n.js';
 import { ensureAllSeries, migrateBlocksToEvents } from './model.js';
 import { isDate, nowMinutes, setClock12, today } from './plan.js';
 import { isDragging } from './sortable.js';
-import { applySharedSettings, live, seedSharedSettings, state } from './store.js';
+import { applySharedSettings, live, seedSharedSettings, serverOn, state } from './store.js';
 import { isConfigured, isSyncing, ricetteConfigured, syncNow } from './sync.js';
 import { setUserFoods } from './foods.js';
 import { scheduleTravelRefresh } from './travel-plan.js';
@@ -28,14 +28,15 @@ import { viewReport } from './views/report.js';
 
 export let syncTimer = null;
 // A sync a moment from now (changes come in bursts: one sync for all of them), or none.
-export function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms); }
+// (v140) Your own server takes them at once: almost no wait.
+const soon = () => (serverOn() ? 400 : 2500);
+export function scheduleSync(ms = soon()) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms); }
 export function cancelScheduledSync() { clearTimeout(syncTimer); syncTimer = null; }
 export function syncScheduled() { return Boolean(syncTimer); }
 export function changed() {
   ensureAllSeries();
   render();
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(runSync, 2500);
+  scheduleSync();
   scheduleTravelRefresh();
 }
 
@@ -53,7 +54,7 @@ export async function runSync() {
   updateSyncBadge();
   renderIfSafe();
   scheduleTravelRefresh();
-  if (state.meta.dirty) scheduleSync();
+  if (state.meta.dirty) scheduleSync(state.meta.lastError ? 20_000 : soon());
 }
 
 // Number of things still to buy, on the Shopping tab.

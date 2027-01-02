@@ -11,7 +11,7 @@ import { addDays, dateStr, fmtDur, fmtTime, nowMinutes, today } from '../plan.js
 import { allPlaces, hasHours, openState, placeEmoji } from '../places.js';
 import { autoHoursFor, tripMode } from '../planning.js';
 import { changed } from '../shell.js';
-import { contractTooNew, get, live, state } from '../store.js';
+import { contractTooNew, get, live, pendingCount, serverOn, state } from '../store.js';
 import { isConfigured, palestraConfigured, repoLabel, repoTarget, ricetteConfigured } from '../sync.js';
 import { ensureLegTasks, LEGS, legTemplate, travelCfg } from '../travel-plan.js';
 import { MODE_ICON, MODES as TRAVEL_MODES } from '../travel.js';
@@ -22,7 +22,7 @@ import { taskGroupsCfg } from './tasks.js';
 import { TIME24 } from '../widgets.js';
 import { updater } from '../appupdate.js';
 import { phone, phoneSettingsHtml, remindByApp } from '../phone.js';
-import { gcalSection, ghConnected } from '../connections.js';
+import { gcalSection, ghConnected, homeName, syncProblemText } from '../connections.js';
 import { classic } from './impegni.js';
 import { trashList, trashPageHtml } from '../trash.js';
 
@@ -106,6 +106,31 @@ export function settingsHtml(s, msg) {
     </div>`; }).join('')}
     <div class="button-row"><button class="btn small" type="button" data-action="use-location">📍 ${esc(t('useLocation'))}</button><button class="btn small ghost" type="button" data-action="travel-refresh">↻ ${esc(t('travelRefresh'))}</button></div>
     <p class="hint">${esc(travelCfg().googleKey ? t('travelViaGoogle') : t('travelViaFree'))}</p>
+  </form>`;
+  // (v140) your own server: when it's on, it takes the place of the GitHub repository.
+  const srvMsg = ui.srvMsg ? `<p class="conn ${ui.srvMsg.startsWith('err_') ? 'bad' : 'good'}" role="status">${esc(t(ui.srvMsg))}</p>` : '';
+  const srvOwn = location.protocol.startsWith('http') && !/github\.io$|^localhost$/.test(location.hostname) ? location.origin : '';
+  const server = serverOn() && !ui.editServer ? `
+  <div class="conn-card">
+    <div class="conn-main"><span class="ok-dot ${syncProblemText() ? 'bad' : ''}"></span><div><b>${esc(homeName())}</b>
+      <small>${esc(t('lastSync'))}: ${state.meta.lastSync ? esc(new Date(state.meta.lastSync).toLocaleString(getLang())) : esc(t('never'))}${pendingCount() ? ` · ${esc(t('srvWaiting', pendingCount()))}` : ''}</small></div></div>
+    ${syncProblemText() ? `<p class="conn bad">${esc(syncProblemText())}</p>` : ''}${srvMsg}
+    <div class="button-row">
+      <button class="btn small" type="button" data-action="sync-now">${esc(t('syncNow'))}</button>
+      <button class="btn small ghost" type="button" data-action="srv-edit">${esc(t('changeConn'))}</button>
+      <button class="btn small ghost" type="button" data-action="archive-open">📦 ${esc(t('archiveTitle'))}</button>
+      <button class="btn small ghost" type="button" data-action="srv-off">${esc(t('srvOff'))}</button>
+    </div>
+  </div>` : `
+  <form class="form" id="srv-form">
+    <label>${esc(t('srvUrl'))}<input name="url" type="text" inputmode="url" value="${esc(ui.srvDraft?.url || s.serverUrl || srvOwn)}" placeholder="https://everyday.example.org" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>${esc(t('srvKey'))}<input name="key" type="password" value="${esc(ui.srvDraft?.key || '')}" placeholder="${esc(s.serverKey ? t('tokenSaved') : '')}" autocomplete="off"><small>${esc(t('srvKeyHint'))}</small></label>
+    ${srvMsg}
+    <div class="button-row">
+      <button class="btn primary" ${ui.srvBusy ? 'disabled' : ''}>${esc(t(!serverOn() && ghConnected() ? 'srvMove' : 'connect'))}</button>
+      ${ui.editServer ? `<button class="btn" type="button" data-action="srv-cancel">${esc(t('cancel'))}</button>` : ''}
+    </div>
+    ${!serverOn() && ghConnected() ? why('srvMoveWhy') : ''}
   </form>`;
   const github = ghConnected() && !ui.editGithub ? `
   <div class="conn-card">
@@ -262,7 +287,7 @@ export function settingsHtml(s, msg) {
   </div>`;
   const conn = (on, label) => (on ? label : t('notConnected'));
   const advPages = {
-    sync: { icon: '🔄', title: t('sync'), sub: conn(ghConnected(), `${s.owner}/${s.repo}`), body: `${why('connectionsWhy')}${github}` },
+    sync: { icon: '🔄', title: t('sync'), sub: conn(ghConnected(), homeName()), body: `${why('connectionsWhy')}<div class="field-label">${esc(t('srvTitle'))}</div>${server}${serverOn() ? '' : `<div class="field-label">GitHub</div>${github}`}` },
     ric: { icon: '🍲', title: t('ricette'), sub: conn(ricetteConfigured(), repoLabel(s.ricetteRepo)), body: ricette },
     pal: { icon: '🏋', title: t('palestra'), sub: conn(palestraConfigured(), t('palStatus', nPal, '')), body: palestra },
     gcal: { icon: '📆', title: t('gcal'), sub: t('gcalRowSub'), body: gcalSection() },
@@ -306,11 +331,11 @@ export function settingsHtml(s, msg) {
   <h1 class="set-title"><span aria-hidden="true">${page.icon}</span> ${esc(page.title)}</h1>
   <div class="set-page set-${esc(route().id)}">${page.body}</div>`;
   }
-  const err = state.meta.lastError && state.meta.lastError !== 'network' ? t(`err_${state.meta.lastError}`) : '';
+  const err = syncProblemText();
   const status = ghConnected() ? `
   <div class="set-status">
     <span class="${err ? 'bad-dot' : 'ok-dot'}"></span>
-    <span class="set-text"><b>${esc(err ? t('syncProblem') : t('syncedTitle'))}</b><small>${esc(err || `${s.owner}/${s.repo} · ${state.meta.lastSync ? new Date(state.meta.lastSync).toLocaleString(getLang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : t('never')}`)}</small></span>
+    <span class="set-text"><b>${esc(err ? t('syncProblem') : t('syncedTitle'))}</b><small>${esc(err || `${homeName()} · ${state.meta.lastSync ? new Date(state.meta.lastSync).toLocaleString(getLang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : t('never')}`)}</small></span>
     <button class="btn small" type="button" data-action="sync-now">${esc(t('syncNow'))}</button>
   </div>` : `
   <div class="set-status">

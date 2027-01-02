@@ -28,6 +28,7 @@ import { changed, currentDate, positionNow, released, render, renderIfSafe, rend
 import { placeById } from './places.js';
 import { applySharedSettings, COLLECTIONS, get, live, load, onChange, remove, RICETTE, saveSettings, seedSharedSettings, state, uid, upsert } from './store.js';
 import { isConfigured, isSyncing, removeCalendarData } from './sync.js';
+import { startLive } from './server.js';
 import { gcalTick } from './gcal.js';
 import { applyTravel, ensureLegTasks, LEGS, legTemplate, pruneCache, scheduleTravelRefresh, setLegTask, travelBusy, travelCache, travelCfg, travelTimer } from './travel-plan.js';
 import { setupTrayDrag } from './tray.js';
@@ -63,7 +64,7 @@ import { openTaskTools, taskFilter } from './views/tasks.js';
 import { clearSearch, syncDateText, tidyTime } from './widgets.js';
 import { checkAppUpdate, startAppUpdates } from './appupdate.js';
 import { addWidget, remindByGoogle, setPhoneReminders, startPhone } from './phone.js';
-import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, showUpdateBar, wipeLocalData } from './connections.js';
+import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, saveServer, leaveServer, showUpdateBar, wipeLocalData } from './connections.js';
 
 view.addEventListener('focusout', () => setTimeout(() => {
   if (ui.renderLater && !typing()) { ui.renderLater = false; renderIfSafe(); }
@@ -134,7 +135,8 @@ view.addEventListener('submit', (e) => {
     form.item.value = '';
     changed();
     $('#shop-add-input')?.focus();
-  } else if (form.id === 'gh-form') saveGithub(form);
+  } else if (form.id === 'srv-form') saveServer(form);
+  else if (form.id === 'gh-form') saveGithub(form);
   else if (form.id === 'ric-form') saveRicette(form);
   else if (form.id === 'pal-form') savePalestra(form);
 });
@@ -554,6 +556,9 @@ view.addEventListener('click', (e) => {
     case 'cat-new': openCategory(null); break;
     case 'cat-edit': openCategory(get('categories', id)); break;
     case 'sync-now': runSync().then(() => { ui.connMsg = state.meta.lastError ? `err_${state.meta.lastError}` : 'connected'; render(); }); break;
+    case 'srv-edit': ui.editServer = true; ui.srvMsg = ''; render(); break;
+    case 'srv-cancel': ui.editServer = false; render(); break;
+    case 'srv-off': if (confirm(t('srvOffQ'))) leaveServer(); break;
     case 'gh-edit': ui.editGithub = true; ui.connMsg = ''; render(); break;
     case 'gh-cancel': ui.editGithub = false; render(); break;
     case 'gcal-now': gcalNow(); break;
@@ -796,7 +801,8 @@ async function boot() {
   });
   window.addEventListener('online', runSync);
   window.addEventListener('offline', () => updateSyncBadge());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runSync(); renderIfSafe(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runSync(); renderIfSafe(); } else if (state.meta.dirty) runSync(); }); // leaving the app: what's waiting goes now
+  startLive(runSync); // (v140) your own server says when another device changed something
   $('#sync').addEventListener('click', runSync);
   handleShortcut();
   runSync();
