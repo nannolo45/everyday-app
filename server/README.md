@@ -3,7 +3,22 @@
 One small program (Node, no dependencies) that keeps your data in a SQLite file, syncs your devices and serves the web
 app. It replaces the GitHub repository `everyday-data`. Ricette and Palestra can keep their data here too, see below.
 
-## On a NAS with Docker, through Tailscale
+## On a NAS that already runs Tailscale
+
+No Tailscale key is needed: the NAS's own Tailscale gives the address.
+
+1. **On the NAS:** open the Docker app, **Project → Create**, name it `everyday`, paste
+   [docker-compose.own-tailscale.yml](docker-compose.own-tailscale.yml) and start it. At home, `http://<the NAS>:8787` opens it in a browser.
+   The phone app needs an **https** address, which is what the next two steps give.
+2. In Tailscale's admin console, under **DNS**, turn on **MagicDNS** and **HTTPS Certificates**.
+3. In the NAS's terminal (SSH), first `tailscale serve status`. If it shows nothing, `tailscale serve --bg 8787`. The address is then
+   `https://<the NAS's name in Tailscale>.<your tailnet>.ts.net`, and it stays after a restart.
+   - Something is served there already: `tailscale serve --bg --https=8443 8787`, and the address ends in `:8443`.
+   - Tailscale runs in a container: put `docker exec <its name>` in front. If that container doesn't use the host's network, give it the
+     NAS's home address instead of the port: `tailscale serve --bg http://192.168.x.x:8787`.
+4. Go on from step 3 (Access key) below, with this address; step 4 isn't needed.
+
+## On a NAS with Docker, with a Tailscale of its own
 
 Written for UGREEN's UGOS Pro; any NAS or computer with Docker Compose works the same way. The phone app and the web
 version need an **https** address: Tailscale gives the NAS one that only your own devices can open, with no ports opened
@@ -50,7 +65,7 @@ Let it pass `/api/live` without buffering or a timeout under 30 seconds.
 Each app has its own data and its own key on the same server:
 `docker exec everyday node /app/now/server/server.mjs user add ricette` (or `palestra`) prints the key, once. Move the app
 itself first, on all its devices; then, in Everyday on each device, **Settings → Advanced → Ricette** (or **Palestra**):
-the same address, and that app's key.
+the same address, and that app's key. On the phone, once those apps have their own part (v142), one tap is enough.
 
 Ricette's photos and books are plain files in `data/ricette-files`. What is deleted or replaced there stays in `.trash` for 30 days.
 The daily copies hold the records only, not these files: include the whole `data` folder in the NAS's own backup.

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- The other apps it talks to: without this Android hides them -->
+    <queries>
+        <package android:name="io.github.nannolo45.ricette" />
+        <package android:name="io.github.nannolo45.palestra" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -35,6 +41,9 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
+
+        <!-- What this app tells Ricette and Palestra on the same phone (js/neighbours.js); it checks who asks -->
+        <provider android:name=".SharedProvider" android:authorities="${applicationId}.shared" android:exported="true" tools:ignore="ExportedContentProvider" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

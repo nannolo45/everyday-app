@@ -34,3 +34,16 @@ change (Snapshot.java): the reminders of the next 14 days and the list of each d
 - **TodayWidget.java**: today's list, with ticks and a + that opens the app.
 - What is tapped while the app is closed waits on the phone; the web app applies it (and syncs it) when it's next open.
 - Reminders come either from here or from Google Calendar (`via` in config/reminders), never both.
+
+## Ricette and Palestra on the same phone
+
+Android keeps each app's data closed to the others. Each of the three apps leaves one file open to the other two: the
+edits it hasn't got to the server yet (js/neighbours.js, which also describes the file). Everything else they share
+comes from the server.
+
+- **SharedProvider.java**: hands the file over, read only, and only to apps whose certificate the web app named.
+- **SharedPlugin.java**: `publish` writes the file, `read` fetches another app's after checking its certificate.
+
+Ricette and Palestra use the same two files with their own package on the first line, the `<provider>` and `<queries>`
+of AndroidManifest.xml, and `registerPlugin(SharedPlugin.class)`. Certificates are in js/neighbours.js, so adding one
+needs no new APK.
