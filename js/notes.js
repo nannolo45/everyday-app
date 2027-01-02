@@ -1,9 +1,10 @@
 // js/notes.js (v139): light notes: a title and some text. On a filo (above its steps), on a category (above its things
 // in Da fare) or on their own, in the 📝 Note view. A line that starts with «- » can become a task. Each note is a record
 // of `config` ({id: 'note:…', value}), so it syncs with the rest and older versions of the app leave it alone.
-// value: { title, text, at, on: null | { cat } | { steps, name }, made: { 'the line': task id } }
+// value: { title, text, at, on: null | { cat } | { steps, name }, made: { 'the line': task id }, links: ['t:…', …] (v143, links.js) }
 import { catName, esc, modal, relDay, toast, ui } from './core.js';
 import { t } from './i18n.js';
+import { linkEditor, noteLinks, fresh } from './links.js';
 import { nextPlanned } from './model.js';
 import { changed, render } from './shell.js';
 import { fold, matchesQ } from './shoplist.js';
@@ -20,15 +21,21 @@ export const noteById = (id) => { const x = get('config', id); return x && flat(
 export const noteName = (n) => n.title || (n.text || '').split('\n').map((l) => (l.match(ITEM)?.[1] || l).trim()).find(Boolean) || '…';
 export const noteHay = (n) => fold([n.title, n.text].join(' '));
 export const filoNotes = (steps) => { const ids = new Set(steps.map((x) => x.id)); return notes().filter((n) => n.on?.steps?.some((id) => ids.has(id))); };
-export const catNotes = (cat) => notes().filter((n) => n.on?.cat === cat);
+export const catNotes = (cat) => notes().filter((n) => n.on?.cat === cat || n.links?.includes(`c:${cat}`));
 // where it lives, in words ('' on its own)
 export function noteWhere(n) {
   if (n.on?.cat) return get('categories', n.on.cat) ? catName(get('categories', n.on.cat)) : '';
   if (n.on?.steps) { const c = chains().find((q) => q.steps.some((x) => n.on.steps.includes(x.id))); return c ? chainName(c.steps) : n.on.name || ''; }
   return '';
 }
-const put = (id, value) => upsert('config', { id, value }, { silent: true });
+const put = (id, value) => { fresh(); return upsert('config', { id, value }, { silent: true }); };
 export const addNote = (v) => put(`${PRE}${uid()}`, { title: '', text: '', on: null, made: {}, at: Date.now(), ...v });
+
+// (v143) ties a note to a key of links.js, or unties it
+export function tieNote(id, key, on = true) { const n = noteById(id); if (!n) return; const { id: _, ...v } = n; const l = (v.links || []).filter((k) => k !== key); put(id, { ...v, links: on ? [...l, key] : l }); }
+// the page of a day (Diario): one note a day, the same on every device
+export const dayNoteId = (date) => `${PRE}day-${date}`;
+export function writeOnDay(date, line, title) { const id = dayNoteId(date); const n = noteById(id); const { id: _, ...v } = n || { title, text: '', on: null, made: {}, links: [] }; put(id, { ...v, text: [v.text, line].filter(Boolean).join('\n'), day: date, at: Date.now() }); }
 
 // ---------- drawing ----------
 function itemAct(n, line) {
@@ -75,12 +82,15 @@ function madeAfter(n, text) {
   for (const [l, id] of Object.entries(n.made || {})) { if (b.includes(l)) out[l] = id; else if (a.length === b.length && a.includes(l)) out[b[a.indexOf(l)]] = id; }
   return out;
 }
-export function openNote(id, on = null) {
+export function openNote(id, on = null, { links = [], text = '' } = {}) {
   const n = id ? noteById(id) : null; if (id && !n) return;
   const where = n ? noteWhere(n) : on?.cat ? catName(get('categories', on.cat)) : on?.name || '';
+  let L = [...(n ? n.links || [] : links)]; // (v143) what it's tied to
+  const at = (n ? n.on : on)?.cat ? [`c:${(n ? n.on : on).cat}`] : [];
   openModal(`<h2>${esc(t(n ? 'nt_note' : 'nt_new'))}${where ? ` <small class="nt-w">${esc(where)}</small>` : ''}</h2>
     <label>${esc(t('title'))}<input name="ntitle" value="${esc(n?.title || '')}" maxlength="80" autocomplete="off" autocapitalize="sentences" data-cap></label>
-    <label>${esc(t('nt_text'))}<textarea name="ntext" rows="9" autocapitalize="sentences">${esc(n?.text || '')}</textarea>${(n ? n.on : on)?.steps ? '' : `<small>${esc(t('nt_hint'))}</small>`}</label>
+    <label>${esc(t('nt_text'))}<textarea name="ntext" rows="8" autocapitalize="sentences">${esc(n?.text || text)}</textarea>${(n ? n.on : on)?.steps ? '' : `<small>${esc(t('nt_hint'))}</small>`}</label>
+    <div class="nt-lines"></div><div class="nt-links"></div>
     <div class="button-row"><button class="btn primary" value="ok">${esc(t('save'))}</button><button class="btn ghost" value="cancel" formnovalidate>${esc(t('cancel'))}</button>${n ? `<button class="btn danger" value="del" formnovalidate>${esc(t('delete'))}</button>` : ''}</div>`, (form, action) => {
     if (action === 'del') deleteNote(id); else save();
   }, { cls: 'sheet nt-sheet' });
@@ -89,14 +99,24 @@ export function openNote(id, on = null) {
   // closed any other way (Esc, the phone's back): what you wrote is kept
   modal.addEventListener('close', () => { if (!over) { over = true; save(); } }, { once: true });
   function save() {
-    const title = form.elements.ntitle.value.trim(); const text = form.elements.ntext.value.replace(/\s+$/, '');
+    const title = form.elements.ntitle.value.trim(); const body = form.elements.ntext.value.replace(/\s+$/, '');
     const now = id ? noteById(id) : null; if (id && !now) return;
-    if (!title && !text.trim()) { if (now) deleteNote(id); return; }
-    if (now && now.title === title && now.text === text) return;
-    if (now) { const { id: _, ...v } = now; put(id, { ...v, title, text, at: Date.now(), made: madeAfter(now, text) }); } else { const r = addNote({ title, text, on }); if (!on) ui.ntOpen = [...(ui.ntOpen || []), r.id]; }
+    if (!title && !body.trim()) { if (now) deleteNote(id); return; }
+    if (now && now.title === title && now.text === body && (now.links || []).join() === L.join()) return;
+    if (now) { const { id: _, ...v } = now; put(id, { ...v, title, text: body, links: L, at: Date.now(), made: madeAfter(now, body) }); } else { const r = addNote({ title, text: body, on, links: L }); id = r.id; if (!on) ui.ntOpen = [...(ui.ntOpen || []), r.id]; }
     changed();
   }
-  if (!n) form.elements.ntitle.focus();
+  // (v143) here too a line can become a task, and a note is tied to anything: a task, a category, a filo, another note
+  const lines = form.querySelector('.nt-lines');
+  const drawLines = () => {
+    if ((n ? n.on : on)?.steps) return; const made = (id && noteById(id)?.made) || {};
+    const l = [...new Set(items(form.elements.ntext.value))].filter((y) => !(made[y] && get('tasks', made[y])));
+    lines.innerHTML = l.length ? `<div class="field-label">${esc(t('nt_lines'))}</div><div class="lkd-l">${l.map((y) => `<button type="button" class="lkd-add" data-line="${esc(y)}">${esc(y)} →</button>`).join('')}</div>` : '';
+  };
+  const redraw = linkEditor(form.querySelector('.nt-links'), { get: () => L, set: (v) => { L = v; }, fixed: () => { const m = id ? noteById(id) : null; fresh(); return m ? noteLinks({ ...m, links: [] }) : at; } });
+  lines.addEventListener('click', (e) => { const b = e.target.closest('[data-line]'); if (!b) return; save(); if (!id) return; lineToTask(id, b.dataset.line); drawLines(); redraw(); });
+  form.elements.ntext.addEventListener('input', drawLines); drawLines();
+  if (!n) form.elements[text ? 'ntext' : 'ntitle'].focus();
 }
 function deleteNote(id) {
   const x = get('config', id); if (!x) return; const n = flat(x);

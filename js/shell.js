@@ -24,6 +24,9 @@ import { viewEvents } from './views/events.js';
 import { isWide, wideWrap } from './views/wide.js';
 import { viewToday } from './views/today.js';
 import { viewReport } from './views/report.js';
+import { fresh } from './links.js';
+import { skinOn } from './skin.js';
+import { skinBack, skinBoard, skinDrawn, skinToday, skinWeek } from './skins/index.js';
 
 // ---------- sync scheduling ----------
 
@@ -101,8 +104,10 @@ export function renderShell() {
   document.title = t('appName');
   $('#app-title').textContent = t('appName');
   $('#app-title').title = t('tabToday');
+  const sk = skinOn(); // (v143) a style has its own Quadro and Planner
   for (const a of document.querySelectorAll('nav a')) {
-    a.querySelector('.label').textContent = t(`tab${a.dataset.tab.charAt(0).toUpperCase()}${a.dataset.tab.slice(1)}`);
+    a.querySelector('.label').textContent = sk && a.dataset.tab === 'tasks' ? t('sk_board') : t(`tab${a.dataset.tab.charAt(0).toUpperCase()}${a.dataset.tab.slice(1)}`);
+    a.href = `#/${(sk && { tasks: 'board', plan: 'week' }[a.dataset.tab]) || a.dataset.tab}`;
   }
   const gear = $('#gear'); if (gear) { gear.setAttribute('aria-label', t('gearSettings')); gear.title = t('gearSettings'); const gl = $('#gear-label'); if (gl) gl.textContent = t('gearSettings'); }
   const find = $('#find'); if (find) { find.setAttribute('aria-label', t('se_ph')); find.title = `${t('se_ph')} (Ctrl+K)`; }
@@ -111,7 +116,7 @@ export function renderShell() {
 
 export function currentDate() {
   const r = route();
-  return r.name === 'plan' && isDate(r.id) ? r.id : today();
+  return ['plan', 'week'].includes(r.name) && isDate(r.id) ? r.id : today();
 }
 
 // Ricette's corrections (data/foods.json: the user's own foods, extra names): the dictionary takes them in at
@@ -137,7 +142,9 @@ export function render() {
   // (v83) no Eventi tab: appointments and Google events are in the Planner (the classic layout keeps it)
   const noEv = !classicOn();
   if (noEv && r.name === 'events') { location.replace('#/plan'); return; }
-  for (const a of document.querySelectorAll('nav a')) { a.classList.toggle('active', a.dataset.tab === (TAB_OF[r.name] || 'today')); if (a.dataset.tab === 'events') a.hidden = noEv; }
+  const sk = skinOn(); fresh(); // (v143) the style of this device, and a fresh look at what's tied to what
+  if (!sk && (r.name === 'board' || r.name === 'week')) { location.replace(r.name === 'board' ? '#/tasks' : `#/plan${r.id ? `/${r.id}` : ''}`); return; }
+  for (const a of document.querySelectorAll('nav a')) { a.classList.toggle('active', a.dataset.tab === (sk && r.name === 'report' ? 'tasks' : TAB_OF[r.name] || 'today')); if (a.dataset.tab === 'events') a.hidden = noEv; if (a.dataset.tab === 'report') a.hidden = sk; }
   document.querySelector('nav.tabs')?.classList.toggle('three', noEv);
   $('#gear')?.classList.toggle('active', r.name === 'settings');
   document.body.classList.remove('compact'); // (v54) Compact is gone: rows are one line of facts anyway
@@ -146,7 +153,7 @@ export function render() {
   // The + button: on Oggi, Eventi and Attività (the shopping list and the Planner have their own).
   const fab = $('#fab');
   if (fab) {
-    fab.hidden = !['today', 'events', 'tasks', 'shop'].includes(r.name) // (v125) the Planner has Pianifica instead (a bar on a phone, the pane on a laptop)
+    fab.hidden = !(sk && !isWide() && r.name !== 'settings' ? true : ['today', 'events', 'tasks', 'shop', 'board', 'week'].includes(r.name)) // (v125) the Planner has Pianifica instead (a bar on a phone, the pane on a laptop)
       || (shopReader() && (r.name === 'shop' || (r.name === 'tasks' && curView()?.shop))); // (v83) Ricette's list is only read here
     fab.setAttribute('aria-label', t('addMenuFab')); fab.title = t('addMenuFab');
   }
@@ -160,9 +167,12 @@ export function render() {
     case 'settings': html = viewSettings(); break;
     case 'plan': html = viewPlan(currentDate()); break;
     case 'report': html = viewReport(); break;
-    default: html = viewToday();
+    case 'board': html = skinBoard(); break;
+    case 'week': html = skinWeek(); break;
+    default: html = sk ? skinToday() : viewToday();
   }
   // A running timer shows on every tab (not Settings); a late start's offer on Today.
+  if (sk) html = skinBack() + html;
   if (r.name !== 'settings') html = timerBarHtml() + (r.name === 'today' ? lateBannerHtml() + todayFixCard() : '') + html;
   // (v56) Wide screens: a rail on the left and a pane on the right (views/wide.js).
   const wide = isWide(); document.body.classList.toggle('is-wide', wide);
@@ -192,6 +202,7 @@ export function render() {
   }
   settleScroll(r);
   oxSettle(r);
+  if (sk) skinDrawn();
 }
 
 // (v115) Oggi follows what's on now: opening it starts at the top (the «now» card whole) and «Il resto di oggi»
