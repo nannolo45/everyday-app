@@ -3229,3 +3229,15 @@ button.ch-tick { cursor: pointer; } .ch-tick i { width: 21px; height: 21px; box-
 .ph-opt-l small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; } .ph-opt:has(small) { min-height: 56px; }
 dialog .add-opt .pv-ic { font-size: 1.15rem; color: var(--accent); width: 24px; text-align: center; } dialog .add-opt { min-height: 48px; } dialog .lk-opts { gap: 5px; } dialog .lk-opts .add-opt { padding: 5px 12px; min-height: 44px; }
 body.is-wide .ph-tbar:has(.lk-b) { max-width: 860px; } body.is-wide .lk-sp { display: none; } body.is-wide .ph-tbar:has(.lk-b) .search-box { margin-left: auto; max-width: 340px; } @media (min-width: 900px) { .lk-strip span { flex-basis: auto; } .lk-strip { max-width: 860px; padding-top: 0; } }
+
+/* (v139) light notes: js/notes.js */
+.nt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 6px 12px 14px; margin: 10px 0; box-shadow: var(--lift); } .ch .nt { background: var(--bg); box-shadow: none; }
+.nt-h { display: flex; align-items: center; gap: 6px; } .nt-h .icon { flex: none; min-width: 42px; min-height: 42px; color: var(--accent); }
+.nt-o { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; } button.nt-o { cursor: pointer; } .nt-o i { color: var(--muted); font-style: normal; }
+.nt-t { font-family: var(--serif); font-size: 1.08rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.nt p { margin: 0 8px 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; } .nt .nt-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-bottom: 0; } .nt-l .nt-cut { -webkit-line-clamp: 1; color: var(--muted); font-size: .9rem; }
+.nt-li { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 8px; border-top: 1px solid var(--line); } .nt-li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nt-mk { flex: none; min-height: 42px; padding: 0 2px 0 8px; border: 0; background: none; color: var(--accent); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; } .nt-mk.is { color: var(--muted); font-weight: 600; }
+.nt-f { display: block; color: var(--muted); font-size: .8rem; margin-top: 4px; } .nt-w { color: var(--muted); font-size: .85rem; font-weight: 400; }
+.nt-add { min-height: 42px; margin: 2px 0; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .88rem; cursor: pointer; } .nt-new { width: 100%; margin: 4px 0 10px; }
+.nt-sheet textarea { min-height: 200px; }

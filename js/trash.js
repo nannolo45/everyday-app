@@ -1,7 +1,7 @@
 // js/trash.js (v137): what you delete can come back. The task's tombstone keeps, under `was`, the task, its blocks that
 // went with it and the things tied to it (an appointment's), for 30 days; «Eliminate di recente» in Settings restores it.
 // The tombstone syncs like any other, so something deleted on the phone can be restored on the computer.
-import { esc, relDay, toast } from './core.js';
+import { esc, relDay, toast } from './core.js'; // (v139) notes too: their tombstone in `config` keeps the note
 import { t } from './i18n.js';
 import { isEvent } from './kinds.js';
 import { deleteBlock, outcomeOf, taskIcon } from './model.js';
@@ -11,7 +11,10 @@ import { get, live, remove, state, upsert } from './store.js';
 
 export const TRASH_DAYS = 30;
 const AGE = TRASH_DAYS * 864e5;
-const tombs = () => state.tasks.filter((x) => x.deleted && x.was?.task);
+const tombs = () => [...state.tasks.filter((x) => x.deleted && x.was?.task), ...state.config.filter((x) => x.deleted && x.was?.note)];
+const tomb = (id) => tombs().find((x) => x.id === id);
+const nameOf = (x) => x.was.task?.title || x.was.note?.value.title || (x.was.note?.value.text || '').trim().split('\n')[0] || '…';
+export function restoreNote(id) { const x = tomb(id); if (!x?.was.note) return false; upsert('config', x.was.note, { silent: true }); return true; }
 export const trashList = () => tombs().filter((x) => Date.now() - x.updatedAt < AGE).sort((a, b) => b.updatedAt - a.updatedAt);
 
 // What goes with the task: a one-off appointment's blocks all go; a task keeps the ones already done.
@@ -46,20 +49,20 @@ export function deleteBlockUndo(b, also = null) {
   const left = new Set(live('blocks').map((x) => x.id)); const gone = before.filter((x) => !left.has(x.id));
   return () => toast(t('tr_gone', b.title || '…'), 7000, [{ label: t('undo'), run: () => { for (const x of gone) upsert('blocks', x, { silent: true }); also?.(); changed(); toast(t('undone')); } }]);
 }
-const forget = (id) => upsert('tasks', { id, deleted: true }, { silent: true }); // the tombstone stays, its content goes
+const forget = (id) => upsert(tomb(id)?.was.note ? 'config' : 'tasks', { id, deleted: true }, { silent: true }); // the tombstone stays, its content goes
 export function purgeTrash() { for (const x of tombs()) if (Date.now() - x.updatedAt >= AGE) forget(x.id); }
 
 export function trashPageHtml() {
   const l = trashList();
   const left = (x) => Math.max(1, Math.ceil((AGE - (Date.now() - x.updatedAt)) / 864e5));
   return `<p class="hint">${esc(t('tr_hint', TRASH_DAYS))}</p>
-  ${l.length ? `<ul class="list arch-list tr-list">${l.map((x) => `<li><span class="item-text">${taskIcon(x.was.task)}${esc(x.was.task.title || '…')}<small>${esc([t('tr_when', relDay(dateStr(new Date(x.updatedAt)))), t('tr_left', left(x))].join(' · '))}</small></span>
-    <button class="btn small" type="button" data-action="trash-back" data-id="${esc(x.id)}">↺ ${esc(t('tr_back'))}</button><button class="icon" type="button" data-action="trash-forget" data-id="${esc(x.id)}" aria-label="${esc(t('tr_forever', x.was.task.title || ''))}" title="${esc(t('tr_foreverS'))}">✕</button></li>`).join('')}</ul>
+  ${l.length ? `<ul class="list arch-list tr-list">${l.map((x) => `<li><span class="item-text">${x.was.note ? '📝 ' : taskIcon(x.was.task)}${esc(nameOf(x))}<small>${esc([t('tr_when', relDay(dateStr(new Date(x.updatedAt)))), t('tr_left', left(x))].join(' · '))}</small></span>
+    <button class="btn small" type="button" data-action="trash-back" data-id="${esc(x.id)}">↺ ${esc(t('tr_back'))}</button><button class="icon" type="button" data-action="trash-forget" data-id="${esc(x.id)}" aria-label="${esc(t('tr_forever', nameOf(x)))}" title="${esc(t('tr_foreverS'))}">✕</button></li>`).join('')}</ul>
   <button class="btn small ghost" type="button" data-action="trash-empty">${esc(t('tr_empty'))}</button>` : `<p class="empty">${esc(t('tr_none'))}</p>`}`;
 }
 export function trashClick(action, id) {
-  if (action === 'trash-back') { const x = state.tasks.find((y) => y.id === id)?.was?.task; if (restoreTask(id)) { changed(); toast(t('tr_backT', x.title)); } return true; }
-  if (action === 'trash-forget') { const x = state.tasks.find((y) => y.id === id)?.was?.task; if (x && confirm(t('tr_foreverQ', x.title))) { forget(id); changed(); } return true; }
+  if (action === 'trash-back') { const x = tomb(id); const name = x && nameOf(x); if (x?.was.note ? restoreNote(id) : restoreTask(id)) { changed(); toast(t('tr_backT', name)); } return true; }
+  if (action === 'trash-forget') { const x = tomb(id); if (x && confirm(t('tr_foreverQ', nameOf(x)))) { forget(id); changed(); } return true; }
   if (action === 'trash-empty') { const l = trashList(); if (confirm(t('tr_emptyQ', l.length))) { for (const x of l) forget(x.id); changed(); } return true; }
   return false;
 }

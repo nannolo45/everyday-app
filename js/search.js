@@ -4,6 +4,7 @@ import { esc, catColor, catsOf, modal, relDay, ui } from './core.js';
 import { openEvent, openPlaceRec } from './editors.js';
 import { t } from './i18n.js';
 import { isEvent, isStep } from './kinds.js';
+import { noteById, noteHay, noteName, notes, noteWhere, openNote } from './notes.js';
 import { eventDate, eventStart, isEnded, nextPlanned, taskIcon } from './model.js';
 import { addDays, fmtTime, today } from './plan.js';
 import { allPlaces, placeEmoji } from './places.js';
@@ -25,6 +26,7 @@ function taskRow(x) {
   const sub = x.done ? [t('kb_done'), x.doneAt && relDay(dayOf(x.doneAt))] : [d ? `${relDay(d)}${s != null ? ` ${fmtTime(s)}` : ''}` : x.repeat ? '' : t('gr_unplanned'), x.place];
   return { key: `t:${x.id}`, title: x.title, ic: x.repeat || isRoutineX(x) ? '↻ ' : taskIcon(x), sub: sub.filter(Boolean).join(' · '), c: catColor(catsOf(x)[0]), done: x.done, hay: taskHay(x), ev, d: d || '' };
 }
+const noteRow = (n) => ({ key: `n:${n.id}`, title: noteName(n), ic: '📝 ', sub: noteWhere(n) });
 const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function groups(q) {
   const td = today(); const hit = (hay) => matchesQ(hay, q); const nq = fold(q);
@@ -40,6 +42,7 @@ function groups(q) {
     ['tabTasks', of((x) => !x.done && !isEvent(x) && !rep(x))],
     ['se_appt', sorted([...tasks.filter((x) => isEvent(x) && !x.done).map(taskRow), ...g.filter((e) => e.d >= td)])],
     ['se_rout', of((x) => !x.done && !isEvent(x) && rep(x))],
+    ['vw_notes', sorted(notes().filter((n) => hit(noteHay(n))).map(noteRow))],
     ['placesTitle', allPlaces().filter((p) => hit(fold([p.name, p.place].join(' ')))).map((p) => ({ key: `p:${p.id}`, title: p.name, ic: `${placeEmoji(p)} `, sub: p.place && p.place !== p.name ? p.place : '' }))],
     ['tabShop', live(SH()).filter((i) => !i.checked && hit(fold([i.name, i.note].join(' ')))).map((i) => ({ key: `s:${i.id}`, title: i.name, ic: '🛒 ', sub: i.note || '' }))],
     ['se_past', sorted([...tasks.filter((x) => x.done).map(taskRow), ...g.filter((e) => e.d < td)]).sort((a, b) => b.d.localeCompare(a.d))],
@@ -50,6 +53,7 @@ function recentRows() {
   return recents().map((k) => { const id = k.slice(2);
     if (k[0] === 't') { const x = get('tasks', id); return x ? taskRow(x) : null; }
     if (k[0] === 'p') { const p = allPlaces().find((y) => y.id === id); return p ? { key: k, title: p.name, ic: `${placeEmoji(p)} `, sub: p.place || '' } : null; }
+    if (k[0] === 'n') { const n = noteById(id); return n ? noteRow(n) : null; }
     return null; }).filter(Boolean).slice(0, MAX);
 }
 const row = (r, i) => `<li role="option" aria-selected="${i === S.i}"><button type="button" class="se-r${i === S.i ? ' on' : ''}${r.done ? ' done' : ''}" data-se="${esc(r.key)}" style="--c:${esc(r.c || 'transparent')}"><b>${esc(r.ic || '')}${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</button></li>`;
@@ -61,11 +65,12 @@ function bodyHtml() {
   return gs.map(([k, l]) => { const cut = S.more[k] ? l : l.slice(0, MAX); return `<h3 class="vw-gh">${esc(t(k))} <small>${q ? l.length : ''}</small></h3><ul class="list se-list" role="listbox">${cut.map((r) => { S.keys.push(r.key); return row(r, i++); }).join('')}</ul>${l.length > cut.length ? `<button type="button" class="linkish" data-se-more="${esc(k)}">${esc(t('nMore', l.length - cut.length))}</button>` : ''}`; }).join('');
 }
 function open(key) {
-  const id = key.slice(2); modal.close(); if ('tp'.includes(key[0])) noteOpened(key);
+  const id = key.slice(2); modal.close(); if ('tpn'.includes(key[0])) noteOpened(key);
   setTimeout(() => {
     if (key[0] === 't') { const x = get('tasks', id); if (!x) return; if (isRoutineX(x) && !isEvent(x)) openRoutine(id); else openTaskView(x); }
     if (key[0] === 'g') { const e = state.events.find((y) => y.id === id); if (e) openEvent(e); }
     if (key[0] === 'p') { const p = allPlaces().find((y) => y.id === id); if (p) openPlaceRec(p); }
+    if (key[0] === 'n') openNote(id);
     if (key[0] === 's') { ui.shopQ = ''; location.hash = '#/shop'; }
     if (key[0] === 'o') location.hash = `#/settings/${id}`;
   }, 0);

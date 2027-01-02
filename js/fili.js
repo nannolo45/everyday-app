@@ -4,6 +4,7 @@
 import { esc, modal, relDay, toast, ui } from './core.js';
 import { t } from './i18n.js';
 import { isEvent } from './kinds.js';
+import { addNote, filoNotes } from './notes.js';
 import { busyOn, isApptLike, outcomeOf, planFrom, planTask } from './model.js';
 import { addDays, parseDate, today } from './plan.js';
 import { changed } from './shell.js';
@@ -22,7 +23,7 @@ export function saveFilo(steps, name) {
   const dayOf = (x) => has.get(x.id)?.date || x.due || null;
   const appt = steps.find((x) => isApptLike(x) && dayOf(x));
   const base = appt ? dayOf(appt) : steps.map(dayOf).filter(Boolean).sort()[0] || null;
-  const value = { name, appt: appt?.id || null, steps: steps.map((x) => {
+  const value = { name, appt: appt?.id || null, notes: filoNotes(steps).map((n) => ({ title: n.title, text: n.text })), steps: steps.map((x) => {
     const f = { ...x }; for (const k of ONCE) delete f[k];
     f.after = (x.after || []).filter((id) => ids.has(id)); f.afterNext = (x.afterNext || []).filter((id) => ids.has(id));
     if (x.eventId && !ids.has(x.eventId)) { f.eventId = null; f.eventOffset = null; }
@@ -58,7 +59,8 @@ export function startFilo(tpl, name, date) {
     const free = d > today() && !busyOn(d).some((o) => o.start < s.start + (s.minutes || 30) && s.start < o.start + (o.minutes || 0));
     if (free ? planTask(x, d, s.start) : planFrom(x, d)) n++;
   }
-  return { ids: made.map((m) => m.x.id), n };
+  const nts = (tpl.notes || []).map((q) => addNote({ ...q, on: { steps: made.map((m) => m.x.id), name } }).id); // (v139)
+  return { ids: made.map((m) => m.x.id), n, nts };
 }
 
 export function openStartFilo(id) {
@@ -75,7 +77,7 @@ export function openStartFilo(id) {
     if (!isoOk(date) || date < today()) { e.preventDefault(); return; }
     const r = startFilo(tpl, name, date); ui.chOpen = [...(ui.chOpen || []), [...r.ids].sort()[0]];
     modal.close(); changed();
-    toast(t('fl_started', name, relDay(date)), 7000, [{ label: t('undo'), run: () => { for (const k of r.ids) { for (const b of live('blocks').filter((y) => y.taskId === k)) remove('blocks', b.id); remove('tasks', k); } changed(); toast(t('undone')); } }]);
+    toast(t('fl_started', name, relDay(date)), 7000, [{ label: t('undo'), run: () => { for (const k of r.ids) { for (const b of live('blocks').filter((y) => y.taskId === k)) remove('blocks', b.id); remove('tasks', k); } for (const k of r.nts) remove('config', k); changed(); toast(t('undone')); } }]);
   }, { cls: 'sheet' });
 }
 

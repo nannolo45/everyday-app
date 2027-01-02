@@ -43,6 +43,7 @@ import { TVIEWS } from './views/taskviews.js';
 import { classic, curView, filterClick, keepLook, newFromLook, openComplete, openFilters, openGroup, openLook, openNewView, openPick, openSort, openTriage, openViews, resetLook, setLook, setView, setWeekly, setWhen, viewList } from './views/impegni.js';
 import { deleteTasks, purgeTrash, trashClick } from './trash.js';
 import { noteOpened, openSearch } from './search.js';
+import { noteClick, openNote } from './notes.js';
 import { actionsAfterMove } from './following.js';
 import { archiveDone, autoArchive, openArchive } from './archive.js';
 import { openWeekGrid } from './weekgrid.js';
@@ -535,6 +536,7 @@ view.addEventListener('click', (e) => {
     case 'vw-pick': openPick(id, btn.dataset.k); break;
     case 'prep-del': deleteTasks(id); break;
     case 'trash-back': case 'trash-forget': case 'trash-empty': trashClick(action, id); break; // (v137)
+    case 'nt-open': case 'nt-edit': case 'nt-new': case 'nt-cat': case 'nt-filo': case 'nt-task': noteClick(btn.dataset); break; // (v139)
     case 'vf-x': case 'vf-reset': filterClick(action, btn.dataset); break;
     case 'kb-add': openPlus(id.startsWith('cat:') ? { cat: id.slice(4) || null } : { today: id === 'planned', cat: curView().f?.cat?.length === 1 ? curView().f.cat[0] || null : null }); break;
     case 'fold': {
@@ -677,7 +679,7 @@ setupDrag(view, {
   fab.addEventListener('pointerdown', () => { held = false; hold = setTimeout(() => { held = true; navigator.vibrate?.(12); openAddMenu({ fab: true }); }, 500); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) fab.addEventListener(ev, () => clearTimeout(hold));
   fab.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!held) openAddMenu({ fab: true }); held = true; });
-  fab.addEventListener('click', () => { if (held) { held = false; return; } hideToast(); openQuickTask({ kind: plusKind() }); });
+  fab.addEventListener('click', () => { if (held) { held = false; return; } hideToast(); if (route().name === 'tasks' && !classic() && curView().id === 'notes') { openNote(null); return; } openQuickTask({ kind: plusKind() }); });
   // (v137) 🔍, Ctrl+K (⌘K) and / : the search over everything
   $('#find').addEventListener('click', () => { hideToast(); openSearch(); });
   document.addEventListener('keydown', (e) => {
