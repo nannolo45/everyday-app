@@ -14,7 +14,8 @@ import { endedRoutines, isArchived, isRoutine, legend, routineRow, weekHeader } 
 import { matchesQ } from '../shoplist.js';
 import { get, live, remove, saveSettings, state, upsert } from '../store.js';
 import { palestraConfigured, ricetteConfigured } from '../sync.js';
-import { render } from '../shell.js';
+import { changed, render } from '../shell.js';
+import { trashTask } from '../trash.js';
 import { isPalestra } from '../palestra.js';
 import { durField, openModal, readDur, searchBox } from '../widgets.js';
 import { openWeekGrid } from '../weekgrid.js';
@@ -290,9 +291,9 @@ export function viewImpegni() {
   const body = groups.map((g) => { const l = g.list.filter((x) => !freshSet.has(x)); return l.length ? `<section class="vw-grp"><h3 class="vw-gh${g.key === 'late' && (v.by || '') === 'due' ? ' late' : ''}">${esc(g.label)} <small>${l.length}${(() => { const m = classic() ? 0 : l.filter((x) => typeOf(x) !== 'repeat').reduce((n, x) => n + (x.minutes || 30), 0); return m ? ` · ${esc(fmtDur(m))}` : ''; })()}</small></h3><ul class="list tasks${v.fixed ? ' plain' : ' saved routines'}${compactRows() ? ' cmp-rows' : ''}">${l.map(row).join('')}</ul></section>` : ''; }).join('');
   // (v112) Kanban · Matrice · Abitudini instead of the list (the lists, the filters and the search stay)
   const tv = taskView() === 'habit' && !isRoutineList(v) ? 'list' : taskView();
-  if (tv !== 'list') return `${head(v, tools)}${changedF ? `<p class="vw-shows"><span class="vw-changed">${esc(t('vwChanged'))}</span></p>` : ''}${tv === 'boxes' ? boxesView(list) : tv === 'kanban' ? kanbanHtml(list, done) : tv === 'matrix' ? matrixHtml(list) : habitHtml(list)}`;
+  if (tv !== 'list') return `${head(v, tools)}${filterChips(v, f, changedF)}${tv === 'boxes' ? boxesView(list) : tv === 'kanban' ? kanbanHtml(list, done) : tv === 'matrix' ? matrixHtml(list) : habitHtml(list)}`;
   return `${head(v, tools)}
-  ${changedF ? `<p class="vw-shows"><span class="vw-changed">${esc(t('vwChanged'))}</span></p>` : ''}
+  ${filterChips(v, f, changedF)}
   ${card}
   ${fresh.length ? `<section class="just-added"><h2 class="part-h ja-h">${esc(t('justAdded'))} <small>${fresh.length}</small></h2><ul class="list tasks fresh">${fresh.map(row).join('')}</ul></section>` : ''}
   ${(hasRep || sv) && !q && !state.settings.rhythmAsked && (v.f?.type || []).join() === 'repeat' ? rhythmCard() : ''}
@@ -451,7 +452,7 @@ export function openReview(ids = toPlanList().map((x) => x.id), i = 0) {
     <button class="linkish danger-text rv-del" value="del" formnovalidate>${esc(t('rvDel'))}</button>`, (form, action, e) => {
     e.preventDefault();
     if (action === 'next') { openReview(ids, i + 1); render(); return; }
-    if (action === 'del') { remove('tasks', x.id); render(); openReview(ids.filter((y) => y !== x.id), i); return; }
+    if (action === 'del') { trashTask(x.id); changed(); openReview(ids.filter((y) => y !== x.id), i); return; }
     const r = applyPick(get('tasks', x.id), action);
     if (r === 'grid') { openWeekGrid(get('tasks', x.id), { onClose: (how, k) => gridBack(x.id, how, k, () => openReview(ids, i)) }); return; }
     if (r === 'other') { lenOther(get('tasks', x.id), () => openReview(ids, i)); return; }
@@ -477,7 +478,7 @@ export function openTriage(ids, i = 0) {
     <div class="button-row"><button class="btn ghost" value="cancel">${esc(t('triStop'))}</button></div>`, async (form, action, e) => {
     e.preventDefault();
     if (action === 'next') { openTriage(ids, i + 1); render(); return; }
-    if (action === 'del') { remove('tasks', x.id); render(); openTriage(ids.filter((y) => y !== x.id), i); return; }
+    if (action === 'del') { trashTask(x.id); changed(); openTriage(ids.filter((y) => y !== x.id), i); return; }
     const r = applyPick(get('tasks', x.id), action);
     if (r === 'repeat') { modal.close(); const { openTask } = await import('../editors.js'); setTimeout(() => openTask(get('tasks', x.id)), 0); render(); return; }
     render(); openTriage(ids, i);
@@ -552,6 +553,23 @@ function openViewMenu(id, ic) {
     if (action === 'del') { if (bi) takeAwayView(id); else saveViews(viewList().filter((y) => y.id !== id)); if (curView().id === id) setView('overview'); }
     render(); setTimeout(openViews, 0);
   }, { cls: 'sheet' });
+}
+// (v137) The filters that are on, above the list, each with its ✕. A view that comes with the app shows only what you
+// added to it: «Routine» on top of ↻ Routine would say nothing.
+function filterChips(v, f, changedF) {
+  if (classic()) return changedF ? `<p class="vw-shows"><span class="vw-changed">${esc(t('vwChanged'))}</span></p>` : '';
+  const own = BUILTIN[v.id] ? v.f || {} : {};
+  const on = ['type', 'state', 'when', 'cat', 'len', 'src'].flatMap((k) => (f[k] || []).filter((x) => !(own[k] || []).includes(x)).map((x) => [k, x]));
+  if (!on.length && !ui.impQuick && !changedF) return '';
+  const chip = (k, val, label, color = '') => `<button type="button" class="fchip on fx${color ? ' cat' : ''}"${color ? ` style="--c:${esc(color)}"` : ''} data-action="vf-x" data-k="${k}" data-v="${esc(val)}" aria-label="${esc(t('vf_rm', label))}" title="${esc(t('vf_rm', label))}">${color ? '<i class="chip-dot"></i>' : ''}${esc(label)} <span aria-hidden="true">✕</span></button>`;
+  return `<div class="filters fx-row">${on.map(([k, x]) => chip(k, x, valLabel(k, x), k === 'cat' && x ? get('categories', x)?.color : '')).join('')}${ui.impQuick ? chip('quick', '', `⚡ ${t('impQuick')}`) : ''}${changedF ? `<button type="button" class="linkish" data-action="vf-reset">${esc(t('vwAsBefore'))}</button>` : ''}</div>`;
+}
+export function filterClick(action, d) {
+  const v = curView();
+  if (action === 'vf-reset') ui.vTemp = null;
+  else if (d.k === 'quick') ui.impQuick = false;
+  else { const cur = filterOf(v); ui.vTemp = { id: v.id, f: { ...cur, [d.k]: (cur[d.k] || []).filter((x) => x !== d.v) } }; }
+  render();
 }
 export function openFilters() {
   const v = curView();

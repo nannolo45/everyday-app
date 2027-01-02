@@ -30,6 +30,7 @@ import { remindByApp } from './phone.js';
 import { K, readerList, readerTrips, RICETTE_SHOP, SH, shopAdd, shopName, shopReader, tripRowsHtml } from './views/shop.js';
 import { cardRowsIn, fixOcc, skipOcc, slotOptions, toFix } from './weekpick.js';
 import { openPlus, openPlusEdit } from './plus.js';
+import { deleteBlockUndo, deleteTasks } from './trash.js';
 import { allPlaces, deletePlace, guessEmoji, placeAddress, placeById, placeByText, placeEmoji, placeUsers, recentPlaces, savePlace } from './places.js';
 import { tripHtml, tvAction, tvRead, tvRecord, tvSame, tvState } from './tripui.js';
 import { pullCandidate, pullUp, runningBlock, shiftAfter, startBlock, startTask, stopTimer, timeHistory, undoShift } from './timer.js';
@@ -1615,12 +1616,7 @@ export function openTask(task, draft = null, opts = {}) {
     }
     if (action.startsWith('rm-rule:')) { x.allRules.splice(Number(action.slice(8)), 1); again(); return; }
     if (action === 'delete') {
-      if (!confirm(t('confirmDeleteTask'))) { e.preventDefault(); return; }
-      remove('tasks', x.id);
-      // A one-off event goes from the plan entirely (past days too); a task keeps what was done.
-      const oneOffEvent = evMode && !x.repeat;
-      for (const b of live('blocks').filter((y) => y.taskId === x.id && (oneOffEvent || (!y.done && y.date >= today())))) deleteBlock(b);
-      changed();
+      deleteTasks(x.id); // (v137) Undo in the bar, then 30 days in Eliminate di recente
       return;
     }
     if (!x.title) { e.preventDefault(); return; }
@@ -2099,12 +2095,12 @@ export function openBlock(block, defaults = {}) {
       if (b.seriesId && task) {
         setTimeout(() => askScope({
           title: t('deleteWhich'), thisLabel: t('onlyThisOcc', relDay(b.occ)), followingLabel: t('thisAndFollowing'),
-          onThis: () => { deleteBlock(b); upsert('tasks', { ...get('tasks', task.id), skipped: [...new Set([...(task.skipped || []), b.occ])] }, { silent: true }); changed(); },
+          onThis: () => { const say = deleteBlockUndo(b, () => { const k = get('tasks', task.id); if (k) upsert('tasks', { ...k, skipped: (k.skipped || []).filter((d) => d !== b.occ) }, { silent: true }); }); upsert('tasks', { ...get('tasks', task.id), skipped: [...new Set([...(task.skipped || []), b.occ])] }, { silent: true }); changed(); say(); },
           onFollowing: () => { endSeries(get('tasks', task.id), b.occ); changed(); },
         }), 0);
         return;
       }
-      deleteBlock(b); changed(); return;
+      { const say = deleteBlockUndo(b); changed(); say(); } return;
     }
     if (action === 'fail') { setOutcome(get('blocks', b.id), 'failed'); changed(); return; }
     if (action === 'reset') { setOutcome(get('blocks', b.id), null); changed(); return; }

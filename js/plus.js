@@ -4,6 +4,8 @@
 // length, several times a day) and ● Categoria. A pill opened and closed again keeps its default as a
 // choice. Then Altre opzioni (importance, deadline, place, steps, «prima serve», rules, notes) open in
 // place, and one button that says what it will do.
+import { deleteTasks } from './trash.js';
+import { actionsAfterMove } from './following.js';
 import { catName, categories, esc, fmtDay, planSettings, relDay, toast, ui } from './core.js';
 import { state } from './store.js';
 import { t } from './i18n.js';
@@ -953,11 +955,8 @@ function editAction(a, b, c, action) {
   if (a === 'evt-add') { const rec = saveEdit({ stay: true }); setTimeout(() => openEventTaskAdd(rec || get('tasks', id), { back: true }), 0); return true; }
   if (a === 'full') { document.querySelector('dialog[open]')?.close(); setTimeout(() => openTask(get('tasks', id), null, { full: true }), 0); return true; }
   if (a === 'del') {
-    const x = get('tasks', id); if (!x || !confirm(t('confirmDeleteTask'))) return true;
-    remove('tasks', x.id);
-    const oneOffEvent = isEvent(x) && !x.repeat; // a one-off appointment goes entirely (past days too); a task keeps what was done
-    for (const y of live('blocks').filter((z) => z.taskId === x.id && (oneOffEvent || (!z.done && z.date >= today())))) deleteBlock(y);
-    document.querySelector('dialog[open]')?.close(); changed(); return true;
+    if (!get('tasks', id)) return true;
+    document.querySelector('dialog[open]')?.close(); deleteTasks(id); return true; // (v137) no question: Undo, and Eliminate di recente
   }
   void c; void action;
   return false;
@@ -1033,12 +1032,13 @@ function saveEdit({ stay = false } = {}) {
   if (stay) { P.orig = whenKey(); return get('tasks', rec.id); }
   P.closed = true;
   document.querySelector('dialog[open]')?.close();
-  toast(t('savedTitle', title));
+  const now = upcomingOf(rec.id)[0]; const w0 = P.was; // (v137) moved here: the steps after it can follow
+  toast(t('savedTitle', title), 5000, now && w0?.id === now.id ? actionsAfterMove(w0, now, () => upsert('blocks', w0, { silent: true })) : null);
   return get('tasks', rec.id);
 }
 export function openPlusEdit(task) {
   P = fromTask(task);
-  P.orig = whenKey();
+  P.orig = whenKey(); P.was = { ...(upcomingOf(task.id)[0] || {}) };
   draw();
 }
 

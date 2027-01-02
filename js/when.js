@@ -8,6 +8,7 @@ import { esc, planSettings, relDay, toast } from './core.js';
 import { t } from './i18n.js';
 import { busyOn, planBusy, followParent, isSeries, leadOf, outcomeOf, planTask } from './model.js';
 import { addDays, fmtDur, fmtTime, freeSlot, isDate, isoDay, nowMinutes, parseDate, parseTime, today } from './plan.js';
+import { actionsAfterMove } from './following.js';
 import { warnConflicts } from './planning.js';
 import { get, live, upsert } from './store.js';
 import { changed } from './shell.js';
@@ -113,7 +114,11 @@ export function openWhen(task, { block = null, onClose = () => {}, grid = true }
       if (a === 'm') { st.mode = v; if (v === 'at' && st.time == null) { const f = freeStretches(x, st.day, need, skipId)[0]; st.time = f ? f.starts[0] + lead : null; } }
       if (a === 't') { st.time = Number(v); st.mode = 'at'; }
       if (a === 'l') st.len = Number(v);
-      if (a === 'go') { const r = apply(); changed(); if (r) toast(r); onClose('done'); return; }
+      if (a === 'go') {
+        const b0 = was ? { ...get('blocks', was.id) } : null; const r = apply(); changed();
+        const b1 = b0 && get('blocks', b0.id); const next = b1 ? actionsAfterMove(b0, b1, () => upsert('blocks', b0, { silent: true })) : []; // (v137)
+        if (r) toast(r, next.length ? 7000 : 3200, next); onClose('done'); return;
+      }
       draw(a === 'm' && v === 'at' ? 'input[name=wsTime]' : null);
     }, { cls: 'sheet full ws-sheet' });
     const form = document.querySelector('dialog[open] form');

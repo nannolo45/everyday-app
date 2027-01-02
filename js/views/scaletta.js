@@ -13,6 +13,7 @@ import { openPlus } from '../plus.js';
 import { openTaskChecklist } from '../editors.js';
 import { slotOptions } from '../weekpick.js';
 import { ghostHtml, ghostOpen, LT, linkPill, linksFor, lname, node, pillMenuHtml, PORTS, previewHtml, when } from '../graph.js';
+import { filoClick, savedFiliHtml } from '../fili.js';
 import { behindCard, conflictBanner, dayBand, planCard, weekStart } from './planner.js';
 
 // ---------- what a day holds (also for the map) ----------
@@ -31,7 +32,7 @@ const blocksOf = (id) => live('blocks').filter((b) => b.taskId === id && !b.step
 export function isDoneT(x) { if (x.done) return true; const bs = blocksOf(x.id); return bs.length > 0 && bs.every((b) => outcomeOf(b) === 'done'); }
 export function blockFor(x) { const bs = blocksOf(x.id); return bs.find((b) => !outcomeOf(b)) || bs[bs.length - 1] || null; }
 // what has to come before a task (and how they're linked)
-function preOf(x) {
+export function preOf(x) {
   const out = (x.after || []).map((id) => ({ id, k:(x.afterNext || []).includes(id) ? 'poi' : 'req' }));
   for (const p of x.prep || []) out.push({ id:p.taskId, k:'prep' });
   if (x.eventId && (Number(x.eventOffset) || 0) > 0) out.push({ id:x.eventId, k:'tied' });
@@ -125,10 +126,11 @@ function miniHtml(x, pre) {
   return `<div class="ch-mini is-${s.st}">${now ? `<button type="button" class="ch-tick" data-action="sc-tick" data-id="${esc(x.id)}" aria-label="${esc(`${t('esDone')}: ${x.title}`)}"><i></i></button>` : '<span class="ch-tick" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>'}
     <button type="button" class="ch-tx" data-action="sc-step" data-id="${esc(x.id)}"><b>${taskIcon(x)}${esc(x.title)}</b><small>${esc(capF(sub))}${s.st === 'bad' ? ' · ⚠' : ''}</small></button></div>`;
 }
+const ownName = (steps) => steps.find((x) => x.filo)?.filo;
+const chainName = (steps) => ownName(steps) || (steps.find((x) => isApptLike(x)) || steps[steps.length - 1]).title;
 function chainHtml(c) {
   const { steps, pre } = c; const last = steps[steps.length - 1];
-  const appt = steps.find((x) => isApptLike(x));
-  const own = steps.find((x) => x.filo)?.filo; const name = own || (appt ? appt.title : last.title);
+  const own = ownName(steps); const name = chainName(steps);
   const color = catColor(last.category || steps.find((x) => x.category)?.category) || 'var(--accent)';
   const nd = steps.filter(isDoneT).length;
   const lastB = blockFor(last); const lastId = lastB && !isDoneT(last) ? lastB.id : `task:${last.id}`;
@@ -142,7 +144,7 @@ function chainHtml(c) {
   return `<section class="ch" style="--c:${esc(color)}">${head}
     <label class="ch-gap"><span>${esc(t('ch_nameL'))}</span><input data-chname="${esc(key)}" value="${esc(own || '')}" placeholder="${esc(name)}" maxlength="60" autocomplete="off"></label>
     ${steps.map((x, i) => stepHtml(x, i, pre, x === last)).join('')}
-    ${ui.gr && !ui.gr.pv && ui.gr.from === lastId ? ghostHtml() : `<button type="button" class="ch-add" data-action="sc-addafter" data-id="${esc(lastId)}">＋ ${esc(t('ch_addAfter', last.title))}</button>`}${more(true)}</section>`;
+    ${ui.gr && !ui.gr.pv && ui.gr.from === lastId ? ghostHtml() : `<button type="button" class="ch-add" data-action="sc-addafter" data-id="${esc(lastId)}">＋ ${esc(t('ch_addAfter', last.title))}</button>`}<button type="button" class="ch-add" data-action="sc-fl-save" data-id="${esc(key)}">⧉ ${esc(t('fl_save'))}</button>${more(true)}</section>`;
 }
 function range(v, date) {
   if (v === 'week') { const w = weekStart(date); return [w, addDays(w, 6)]; }
@@ -164,6 +166,7 @@ export function viewScaletta(v, date) {
     ${here.length ? `<div class="ch-lb">${esc(t('ch_here'))} <small>${esc(periodTxt)} · ${here.length}</small></div>${here.map(chainHtml).join('')}` : ''}
     ${others.length ? `<div class="ch-lb">${esc(here.length ? t('ch_others') : t('ch_all'))} <small>${others.length}</small></div>${others.map(chainHtml).join('')}` : ''}
     <button type="button" class="btn ch-new" data-action="sc-new">＋ ${esc(t('ch_new'))}</button>
+    ${savedFiliHtml()}
     ${looseHtml}</section>${overlays()}`;
 }
 
@@ -188,6 +191,7 @@ export function scChange(el) {
 // ---------- clicks ----------
 export function scClick(btn) {
   const { action, id } = btn.dataset; if (!action?.startsWith('sc-')) return false;
+  if (action.startsWith('sc-fl-')) { const c = chains().find((q) => chainKey(q) === id); if (action === 'sc-fl-save' && !c) return true; return filoClick(action, id, c?.steps, c && chainName(c.steps)); } // (v137)
   switch (action) {
     case 'sc-step': ui.scOpen = ui.scOpen === id ? null : id; if (ui.gr) ui.gr = null; render(); return true;
     case 'sc-done': { const b = get('blocks', id); if (b && trySetBlockDone(b, true)) changed(); return true; }
