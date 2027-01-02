@@ -17,6 +17,8 @@ import { stepName } from './views/planner.js';
 import { openModal } from './widgets.js';
 import { appLink, isPalestra, startLink } from './palestra.js';
 import { RICETTE_APP } from './views/impegni.js';
+import { linkedCard } from './links.js';
+import { openNote } from './notes.js';
 
 let V = null; // { kind:'block'|'task', id, page }
 const act = (action, id, extra = {}) => { // run one of the app's actions (the same as tapping it in the page)
@@ -123,6 +125,7 @@ function extrasHtml(x, cl, checked, blockId, notes) {
   const after = x ? live('tasks').filter((q) => (q.after || []).includes(x.id) && !q.done && !q.deleted) : [];
   return `${cl.length ? `<div class="vc-card"><h3>${esc(t('vc_bring'))} <small>${checked.filter(Boolean).length}/${cl.length}</small></h3>${cl.map((c, i) => `<label class="check"><input type="checkbox" data-vci="${i}" ${blockId ? `data-vcb="${esc(blockId)}"` : ''} ${checked[i] ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div>` : ''}
     ${notes || x?.link ? `<div class="vc-card"><h3>${esc(t('notes'))}</h3>${notes ? `<p class="vc-note">${esc(notes)}</p>` : ''}${x?.link ? `<a class="vc-link" href="${esc(x.link)}" target="_blank" rel="noopener">🔗 ${esc(short(x.link.replace(/^https?:\/\//, '')))} ↗</a>` : ''}</div>` : ''}
+    ${linkedCard(x)}
     ${after.length ? `<div class="vc-card"><h3>${esc(t('vc_after'))}</h3>${after.map((q) => `<div class="vc-after">↪ <b>${esc(q.title)}</b></div>`).join('')}</div>` : ''}`;
 }
 function blockCard(b) {
@@ -197,6 +200,7 @@ modal.addEventListener('click', (e) => {
     case 'focus-open': close(); V = null; act('focus-open'); return;
     case 'now-start': close(); V = null; act('now-start', id); return;
     case 'task-done': close(); V = null; act('task-done-x', id); return;
+    case 'note': close(); V = null; setTimeout(() => openNote(null, null, { links: [`t:${id}`] }), 30); return; // (v143)
     case 'plan': close(); V = null; setTimeout(() => act('plan-task', id, { date: today() }), 0); return;
     default:
   }

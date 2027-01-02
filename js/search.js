@@ -20,7 +20,7 @@ const KEY = 'everyday-recent'; const MAX = 8; // per group
 const recents = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 export function noteOpened(key) { try { localStorage.setItem(KEY, JSON.stringify([key, ...recents().filter((k) => k !== key)].slice(0, 12))); } catch { /* private mode */ } }
 
-const SETS = [['day', '☀️', 'myDay'], ['planner', '📅', 'tabPlan'], ['travel', '🚌', 'travelSettings'], ['cats', '🏷', 'categories'], ['shops', '📍', 'placesTitle'], ['trash', '🗑', 'tr_title'], ['lang', '🌐', 'langLook'], ['adv/sync', '🔄', 'sync'], ['adv/ric', '🍲', 'ricette'], ['adv/pal', '🏋', 'palestra'], ['adv/gcal', '📆', 'gcal'], ['adv/tasks', '☑', 'advTasks'], ['adv/rules', '🧩', 'advancedFeatures'], ['adv/data', '💾', 'advData']];
+const SETS = [['style', '🎨', 'st_title'], ['day', '☀️', 'myDay'], ['planner', '📅', 'tabPlan'], ['travel', '🚌', 'travelSettings'], ['cats', '🏷', 'categories'], ['shops', '📍', 'placesTitle'], ['trash', '🗑', 'tr_title'], ['lang', '🌐', 'langLook'], ['adv/sync', '🔄', 'sync'], ['adv/ric', '🍲', 'ricette'], ['adv/pal', '🏋', 'palestra'], ['adv/gcal', '📆', 'gcal'], ['adv/tasks', '☑', 'advTasks'], ['adv/rules', '🧩', 'advancedFeatures'], ['adv/data', '💾', 'advData']];
 function taskRow(x) {
   const b = nextPlanned(x.id); const ev = isEvent(x); const d = ev ? eventDate(x) : b?.date || x.due; const s = ev ? eventStart(x) : b ? b.start : null;
   const sub = x.done ? [t('kb_done'), x.doneAt && relDay(dayOf(x.doneAt))] : [d ? `${relDay(d)}${s != null ? ` ${fmtTime(s)}` : ''}` : x.repeat ? '' : t('gr_unplanned'), x.place];

@@ -41,6 +41,11 @@ import { plClick } from './pianifica.js';
 import './timefield.js';
 import { applyTheme } from './theme.js';
 applyTheme();
+import { applySkin, SKINS, skinOn } from './skin.js';
+import { openCapture, skinClick, skinPre, skinTyping, skinWrite } from './skins/index.js';
+import { exists } from './links.js';
+applySkin();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applySkin(); ui.lastHtml = null; renderIfSafe(); });
 import { TVIEWS } from './views/taskviews.js';
 import { classic, curView, filterClick, keepLook, newFromLook, openComplete, openFilters, openGroup, openLook, openNewView, openPick, openSort, openTriage, openViews, resetLook, setLook, setView, setWeekly, setWhen, viewList } from './views/impegni.js';
 import { deleteTasks, purgeTrash, trashClick } from './trash.js';
@@ -136,7 +141,8 @@ view.addEventListener('submit', (e) => {
     form.item.value = '';
     changed();
     $('#shop-add-input')?.focus();
-  } else if (form.id === 'srv-form') saveServer(form);
+  } else if (form.id === 'sk-write') skinWrite(form);
+  else if (form.id === 'srv-form') saveServer(form);
   else if (form.classList.contains('srv-app')) saveAppServer(form);
   else if (form.id === 'gh-form') saveGithub(form);
   else if (form.id === 'ric-form') saveRicette(form);
@@ -145,6 +151,7 @@ view.addEventListener('submit', (e) => {
 
 view.addEventListener('input', (e) => {
   if (e.target.id === 'tray-q' && ui.assign) { ui.assign.q = e.target.value; render(); }
+  if (e.target.id === 'sk-w') skinTyping(e.target);
   if (e.target.id === 'task-q') { ui.taskQ = e.target.value; render(); }
   if (e.target.id === 'fd-q') { ui.fdQ = e.target.value; render(); }
   if (e.target.id === 'event-q') { ui.eventQ = e.target.value; render(); }
@@ -196,7 +203,8 @@ view.addEventListener('change', (e) => {
     return;
   }
   if (el.id === 'day-picker' && isDate(el.value)) location.hash = `#/plan/${el.value}`;
-  if (el.form?.id === 'lang-form' && el.name === 'theme') { applyTheme(el.value); render(); return; } // (v62) per device
+  if (el.form?.id === 'lang-form' && el.name === 'theme') { applyTheme(el.value); applySkin(); render(); return; } // (v62) per device
+  if (el.name === 'skin' && SKINS.includes(el.value)) { applySkin(el.value); ui.lastHtml = null; renderShell(); render(); toast(t('st_set', t(`st_${el.value}`))); return; } // (v143)
   if (el.form?.id === 'lang-form') {
     saveSettings({ lang: el.value });
     applyLang(el.value);
@@ -289,6 +297,7 @@ view.addEventListener('click', (e) => {
   }
   if (mpDragged()) return;
   if (graphClick(btn) || scClick(btn) || mpClick(btn)) return; // (v96) the Scaletta and the Map
+  if (skinOn()) { skinPre(btn); if (skinClick(btn)) return; } // (v143)
   const { action, id } = btn.dataset;
   if (ui.phOpen && action !== 'ph-open') ui.phOpen = false; // (v113) picking from the header's sheet closes it
   if (plClick(btn)) return; // (v114) Pianifica
@@ -686,10 +695,12 @@ setupDrag(view, {
 // The + : a tap adds what fits the tab (v52); holding it (or a right click) opens the menu of every kind.
 {
   const fab = $('#fab'); let hold = null; let held = false;
+  // (v143) in a style the + asks what's on your mind, tied to the page you're on
+  const capturing = () => { const r = route(); if (!skinOn() || r.name === 'tasks' || r.name === 'shop') return false; openCapture({ keys: r.name === 'board' && r.id && r.id !== 'notes' && r.id.length > 2 && exists(r.id) ? [r.id] : [] }); return true; };
   fab.addEventListener('pointerdown', () => { held = false; hold = setTimeout(() => { held = true; navigator.vibrate?.(12); openAddMenu({ fab: true }); }, 500); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) fab.addEventListener(ev, () => clearTimeout(hold));
   fab.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!held) openAddMenu({ fab: true }); held = true; });
-  fab.addEventListener('click', () => { if (held) { held = false; return; } hideToast(); if (route().name === 'tasks' && !classic() && curView().id === 'notes') { openNote(null); return; } openQuickTask({ kind: plusKind() }); });
+  fab.addEventListener('click', () => { if (held) { held = false; return; } hideToast(); if (route().name === 'tasks' && !classic() && curView().id === 'notes') { openNote(null); return; } if (capturing()) return; openQuickTask({ kind: plusKind() }); });
   // (v137) 🔍, Ctrl+K (⌘K) and / : the search over everything
   $('#find').addEventListener('click', () => { hideToast(); openSearch(); });
   document.addEventListener('keydown', (e) => {
@@ -703,7 +714,7 @@ setupDrag(view, {
   document.addEventListener('keydown', (e) => {
     if ((e.key !== 'n' && e.key !== 'N') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (modal.open || calOpen() || e.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    e.preventDefault(); hideToast(); openQuickTask({ kind: plusKind() });
+    e.preventDefault(); hideToast(); if (capturing()) return; openQuickTask({ kind: plusKind() });
   });
   // (v106) [ and ]: the bar on the left and the panel on the right; 1–4 on the Planner: its view
   document.addEventListener('keydown', (e) => {
@@ -791,18 +802,18 @@ async function boot() {
     if (kind === 'config' && state.meta.dirty && isConfigured()) { scheduleSync(); } // a shared setting changed
     if (kind !== 'meta' && kinds.has(kind)) renderIfSafe(); // sync bookkeeping alone never redraws the page
   });
-  let lastTab = TAB_OF[route().name] || 'today';
+  let lastTab = TAB_OF[route().name] || 'today'; let lastName = route().name;
   window.addEventListener('hashchange', () => {
     ui.phOpen = false; // (v113) the header's sheet doesn't follow you to another screen
     if (!(route().name === 'shop' || (route().name === 'tasks' && (classic() ? ui.tasksTab === 'shop' : curView().shop)))) leaveShop(); // leaving the list ends Reorder and Select
-    const tab = TAB_OF[route().name] || 'today';
+    const tab = TAB_OF[route().name] || 'today'; const nm = route().name; const same = nm === lastName; lastName = nm; if (nm !== 'week') ui.skPick = null;
     if (tab === 'plan' && lastTab !== 'plan') ui.scrolledFor = null; // back on the planner: jump to now again
     // Back to today from another day (the "Today" button): show now again.
     if (tab === 'plan' && currentDate() === today() && ui.shownDate && ui.shownDate !== today()) ui.scrolledFor = null;
     if (lastTab === 'tasks' && tab !== 'tasks') ui.justAdded?.clear(); // "Just added" lasts until you leave the tab
     lastTab = tab;
     render();
-    if (tab !== 'plan') window.scrollTo(0, 0);
+    if (tab !== 'plan' || (nm === 'week' && !same)) window.scrollTo(0, 0);
   });
   window.addEventListener('online', runSync);
   window.addEventListener('offline', () => updateSyncBadge());

@@ -18,6 +18,7 @@ import { allItems, classic, curView, dateOf, flagCount, LENS, matches, missing, 
 import { finderHtml } from '../finder.js';
 import { mapPaneHtml } from './mappa.js';
 import { moveBlockTo, placeItem } from '../placing.js';
+import { skinOn } from '../skin.js';
 import { openWeekGrid } from '../weekgrid.js';
 import { leaveShop, SH } from './shop.js';
 import { eventItems } from './events.js';
@@ -63,7 +64,7 @@ const ICONS = {
   report: '<svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>',
 };
 const TAB_KEYS = { today: 'tabToday', events: 'tabEvents', tasks: 'tabTasks', plan: 'tabPlan', report: 'tabReport' };
-const tabOf = (name) => (name === 'shop' ? 'tasks' : name);
+const tabOf = (name) => (name === 'shop' || name === 'board' ? 'tasks' : name === 'week' ? 'plan' : name);
 
 // ---------- the rail ----------
 function rail() {
@@ -74,7 +75,7 @@ function rail() {
   const days = []; for (let d = td; d <= end; d = addDays(d, 1)) days.push(d);
   const mini = Boolean(state.settings.railMini);
   return `<aside class="rail${mini ? ' mini' : ''}" aria-label="${esc(t('railNav'))}"><button type="button" class="edge rl-edge" data-action="rail-mini" title="${esc(t(mini ? 'rail_full' : 'rail_mini'))}" aria-label="${esc(t(mini ? 'rail_full' : 'rail_mini'))}">${mini ? '»' : '«'}</button>
-    ${['today', ...(classic() ? ['events'] : []), 'tasks', 'plan', 'report'].map((k) => `<a class="rl-tab${cur === k ? ' on' : ''}" href="#/${k}"><span class="rl-ico">${ICONS[k]}</span><span>${esc(t(TAB_KEYS[k]))}</span>${k === 'tasks' && nUn && cur !== 'tasks' ? `<span class="nbadge">${nUn}</span>` : ''}${k === 'plan' ? (() => { const c = planCounts(); return c.toPlan || c.behind ? `<span class="plan-count rl">${planBadge(c)}</span>` : ''; })() : ''}</a>`).join('')}
+    ${['today', ...(classic() ? ['events'] : []), 'tasks', 'plan', 'report'].map((k) => `<a class="rl-tab${cur === k ? ' on' : ''}" href="#/${(skinOn() && { tasks: 'board', plan: 'week' }[k]) || k}"><span class="rl-ico">${ICONS[k]}</span><span>${esc(t(skinOn() && k === 'tasks' ? 'sk_board' : TAB_KEYS[k]))}</span>${k === 'tasks' && nUn && cur !== 'tasks' ? `<span class="nbadge">${nUn}</span>` : ''}${k === 'plan' ? (() => { const c = planCounts(); return c.toPlan || c.behind ? `<span class="plan-count rl">${planBadge(c)}</span>` : ''; })() : ''}</a>`).join('')}
     <div class="rl-sep"></div>
     <div class="rl-lab">${esc(t('vf_when_week'))}</div>
     ${days.map((d) => `<button type="button" class="rl-day${r.name === 'plan' && ui.shownDate === d ? ' on' : ''}" data-action="rail-day" data-id="${d}"><span>${esc(fmtDay(d, { weekday: 'short', day: 'numeric' }))}</span>${loadBar(d, { text: false })}</button>`).join('')}

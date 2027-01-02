@@ -17,6 +17,7 @@ import { ensureLegTasks, LEGS, legTemplate, travelCfg } from '../travel-plan.js'
 import { MODE_ICON, MODES as TRAVEL_MODES } from '../travel.js';
 import { glance, GLANCE, planStyle, VIEWS } from './planner.js';
 import { THEMES, themeChoice } from '../theme.js';
+import { skinChoice, SKINS } from '../skin.js';
 import { shopsList } from './shop.js';
 import { taskGroupsCfg } from './tasks.js';
 import { TIME24 } from '../widgets.js';
@@ -277,6 +278,8 @@ export function settingsHtml(s, msg) {
     <div class="seg theme-seg" role="radiogroup" aria-label="${esc(t('appearance'))}">${THEMES.map((k) => `<label class="${k === themeChoice() ? 'on' : ''}"><input type="radio" name="theme" value="${k}" ${k === themeChoice() ? 'checked' : ''}><span>${esc(t(`theme_${k}`))}</span></label>`).join('')}</div>
     <p class="hint">${esc(t('themeHint'))}</p>
   </form>`;
+  // (v143) Stile: a picture of each, tap to use it
+  const stylePage = `${why('st_hint')}<div class="st-l" role="radiogroup" aria-label="${esc(t('st_title'))}">${SKINS.map((k) => `<label class="st-c st-${k}${k === skinChoice() ? ' on' : ''}"><input type="radio" name="skin" value="${k}" ${k === skinChoice() ? 'checked' : ''}><span class="st-p" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="st-x"><b>${esc(t(`st_${k}`))}</b><small>${esc(t(`st_${k}S`))}</small></span><span class="st-on">${k === skinChoice() ? esc(t('st_on')) : ''}</span></label>`).join('')}</div>`;
   // (v62) Avanzate as a list too: each connection and each group of options on a page of its own
   const v2 = !classic();
   const travelMore = `
@@ -318,6 +321,7 @@ export function settingsHtml(s, msg) {
   };
   // Settings is a list; each item opens a page of its own (#/settings/<key>), as in Ricette.
   const pages = {
+    ...(v2 ? { style: { icon: '🎨', title: t('st_title'), sub: t(`st_${skinChoice()}`), body: stylePage } } : {}),
     day: { icon: '☀️', title: t('myDay'), sub: `${fmtTime((s.dayStart ?? 6) * 60)}–${fmtTime((s.dayEnd ?? 23) * 60)} · ${t('maxLoadShort', s.maxLoad ?? 8)}`, body: v2 ? dayPage : dayCard },
     ...(v2 ? { planner: { icon: '📅', title: t('tabPlan'), sub: `${t(`ps_${planStyle()}`).split(' (')[0]} · ${t(`v_${currentViewDefault()}`)}`, body: plannerPage } } : {}),
     travel: { icon: '🚌', title: t('travelSettings'), sub: [travelCfg().home || t('noHomeYet'), `${MODE_ICON[travelCfg().mode] || ''} ${t(`tm_${travelCfg().mode}`)}`].join(' · '), body: v2 ? travelCard + travelMore : travelCard },
