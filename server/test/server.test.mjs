@@ -115,3 +115,44 @@ test('a backup a day opens as it is', () => {
   assert.equal(readdirSync(join(dir, 'backups')).filter((f) => f.startsWith('tom.')).length, 1);
   assert.ok(existsSync(join(dir, 'backups', 'tom.2027-01-02.db')));
 });
+const blob = (method, path, body, k = key) => fetch(`${url}/api/blob?path=${encodeURIComponent(path)}`, { method, headers: { Authorization: `Bearer ${k}` }, body });
+test('photos and books: bytes in, the same bytes out, per person, in the trash when deleted', async () => {
+  const bytes = Buffer.from([0, 255, 1, 2, 200]);
+  assert.equal((await blob('PUT', 'images/steps/a-1.jpg', bytes)).status, 200);
+  assert.equal((await blob('PUT', 'images/steps/a-1.jpg', bytes)).status, 200);
+  const res = await blob('GET', 'images/steps/a-1.jpg');
+  assert.equal(res.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), bytes);
+  assert.deepEqual((await req('GET', 'blobs?prefix=images/')).json, [{ path: 'images/steps/a-1.jpg', size: 5 }]);
+  assert.equal((await blob('GET', 'images/steps/a-1.jpg', undefined, other)).status, 404);
+  assert.equal((await blob('GET', 'images/steps/a-1.jpg', undefined, 'nope')).status, 401);
+  for (const p of ['images/../users.json', 'users.json', 'images/.trash', '../tom.db', 'images/', 'books//x']) assert.equal((await blob('PUT', p, bytes)).status, 400, p);
+  assert.equal((await blob('DELETE', 'images/steps/a-1.jpg')).status, 200);
+  assert.equal((await blob('GET', 'images/steps/a-1.jpg')).status, 404);
+  const trash = join(dir, 'tom-files', '.trash');
+  assert.equal(readdirSync(trash).length, 2);
+  app.blobsOf('tom').tidy(Date.now() + 31 * 86_400_000);
+  assert.equal(readdirSync(trash).length, 0);
+});
+test('a file too big, or cut off halfway: nothing is left behind', async () => {
+  const big = await blob('PUT', 'books/big.pdf', Buffer.alloc(64 * 1024 * 1024 + 1)).then((r) => r.status, () => 'cut');
+  assert.ok([400, 'cut'].includes(big));
+  const stop = new AbortController();
+  const half = new ReadableStream({ start(c) { c.enqueue(new Uint8Array(1000)); setTimeout(() => stop.abort(), 100); } });
+  await fetch(`${url}/api/blob?path=books/half.pdf`, { method: 'PUT', duplex: 'half', body: half, signal: stop.signal, headers: { Authorization: `Bearer ${key}` } }).catch(() => {});
+  await new Promise((ok) => { setTimeout(ok, 200); });
+  assert.deepEqual((await req('GET', 'blobs?prefix=books/')).json, []);
+  assert.deepEqual(readdirSync(join(dir, 'tom-files', '.new')), []);
+});
+test('one open line for several keys', async () => {
+  const stop = new AbortController();
+  const res = await fetch(`${url}/api/live`, { method: 'POST', signal: stop.signal, body: JSON.stringify({ keys: [key, 'nope', other] }) });
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  const next = async () => JSON.parse((await reader.read()).value.match(/data: (.*)/)[1]);
+  const [a, none, b] = await next();
+  assert.equal(none, null);
+  await sync([op('live-many', null, { title: 'x' })], undefined, other);
+  assert.deepEqual(await next(), [a, null, b + 1]);
+  stop.abort();
+  assert.equal((await fetch(`${url}/api/live`, { method: 'POST', body: JSON.stringify({ keys: ['nope'] }) })).status, 401);
+});

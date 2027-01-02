@@ -203,8 +203,10 @@ export function applyMoves() {
 export function applySessions(mine = new Map(live('tasks').filter(isPalestra).map((x) => [x.palestraId, x]))) {
   let n = 0;
   const seen = new Set(live('blocks').map((b) => b.palSession).filter(Boolean));
+  // (v141) From the server come the sessions of every year: as from GitHub, only this month's and the last one's count.
+  const now = new Date(); const from = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
   for (const s of state.p_sessions || []) {
-    if (!s?.id || s.deleted || seen.has(s.id) || !s.start || !s.end) continue;
+    if (!s?.id || s.deleted || seen.has(s.id) || !s.start || !s.end || Number(s.start) < from) continue;
     const x = mine.get(s.routineId); if (!x) continue;
     const st = new Date(Number(s.start)); const date = dateStr(st); const at = st.getHours() * 60 + st.getMinutes();
     const span = Math.max(1, Math.round((Number(s.end) - Number(s.start)) / 60000));

@@ -109,7 +109,7 @@ export const state = {
   tasks: [], blocks: [], templates: [], categories: [], events: [], gcal: [], shopping: [], shops: [], config: [], r_recipes: [], r_folders: [], r_tagdefs: [], r_prefs: [], r_pantry: [], r_shopping: [], r_shops: [], r_foods: [],
   settings: {
     lang: '', owner: '', repo: '', branch: 'main', token: '',
-    dayStart: 6, dayEnd: 23, snap: 15, buffer: 5, maxLoad: 8, splitOver: 4, ricetteRepo: '', palestraRepo: '', ricetteToken: '', palestraToken: '',
+    dayStart: 6, dayEnd: 23, snap: 15, buffer: 5, maxLoad: 8, splitOver: 4, ricetteRepo: '', palestraRepo: '', ricetteToken: '', palestraToken: '', serverUrl: '', serverKey: '', ricetteUrl: '', ricetteKey: '', palestraUrl: '', palestraKey: '',
   },
   // dirtyShards: {"blocks/2026-10": stamp} = months edited here and not yet uploaded
   // syncedShards: {"blocks/2026-10": time} = months this device has downloaded at least once
@@ -126,7 +126,7 @@ export async function load() {
   Object.assign(state.meta, (await kvGet('meta')) || {});
   state.meta.dirtyShards ||= {};
   state.meta.syncedShards ||= {};
-  if (serverOn()) await loadServerSide();
+  for (const id of linksOn()) await loadServerSide(LINKS[id]);
 }
 
 export function uid() {
@@ -152,6 +152,7 @@ function stamp() { lastStamp = Math.max(Date.now(), lastStamp + 1); return lastS
 // autoApply): any real edit or deletion made on another device then always wins.
 export function upsert(collection, item, { silent = false, at = null } = {}) {
   const rec = { ...item, updatedAt: at ?? stamp() };
+  if (linkOf(collection) && frozen(collection)) return rec;
   const list = state[collection];
   const i = list.findIndex((x) => x.id === rec.id);
   const prev = i >= 0 ? list[i] : null;
@@ -166,7 +167,7 @@ export function upsert(collection, item, { silent = false, at = null } = {}) {
 export function remove(collection, id, was = null) {
   const list = state[collection];
   const i = list.findIndex((x) => x.id === id);
-  if (i < 0) return;
+  if (i < 0 || (linkOf(collection) && frozen(collection))) return;
   const field = SHARDED[collection];
   // A tombstone keeps its date so it lands in (and deletes from) the right monthly file.
   const tomb = { id, deleted: true, updatedAt: stamp() };
@@ -184,9 +185,10 @@ function touch(collection, rec) {
 
 function persist(collection, silent, rec) {
   state.meta.dirty = true;
-  if (serverOn() && COLLECTIONS.includes(collection)) {
-    const edit = queueEdit(collection, rec);
-    kvAll((s) => { putWhole(s, collection); s.put(edit, edit.key); s.put(state.meta, 'meta'); }).catch((e) => console.error('Not saved on this device', e));
+  const L = linkOf(collection);
+  if (L) {
+    const edit = queueEdit(L, collection, rec);
+    kvAll((s) => { putWhole(s, L, collection); s.put(edit, edit.key); s.put(state.meta, 'meta'); }).catch((e) => console.error('Not saved on this device', e));
   } else {
     kvSet(collection, state[collection]);
     kvSet('meta', state.meta);
@@ -276,97 +278,120 @@ export function serialize(list) {
 // Each tab has its own copy of the data in memory and writes whole collections, so a collection is always saved with
 // the position in the server's changes it goes up to (`cur:<collection>`): a tab left behind can at worst make the
 // app fetch something twice. Edits waiting are separate entries, so no tab can ever overwrite another's.
-export const serverOn = () => Boolean(state.settings.serverUrl && state.settings.serverKey);
+//
+// (v141) Ricette and Palestra can be on the server too, each with its own data and key: three links, each with its own
+// queue and position. There the collections have those apps' own names (r_pantry here is `pantry` there).
+const link = (id, collections, url, key, pre, mark) => ({
+  id, collections, url, key, op: `op${mark}:`, cur: `cur${mark}:`, there: (c) => c.slice(pre.length), here: (c) => pre + c,
+  pending: [], seen: new Map(), cursor: 0, tag: '', lastKey: 0,
+});
+const LINKS = {
+  home: link('home', COLLECTIONS, 'serverUrl', 'serverKey', '', ''),
+  ric: link('ric', Object.keys(RICETTE), 'ricetteUrl', 'ricetteKey', 'r_', '.ric'),
+  pal: link('pal', [...Object.keys(PALESTRA), PAL_SESSIONS], 'palestraUrl', 'palestraKey', 'p_', '.pal'),
+};
+export const serverOn = (id = 'home') => Boolean(state.settings[LINKS[id].url] && state.settings[LINKS[id].key]);
+export const linksOn = () => Object.keys(LINKS).filter((id) => serverOn(id));
+export const linkTo = (id) => ({ url: state.settings[LINKS[id].url], key: state.settings[LINKS[id].key] });
+export const nameThere = (id, c) => LINKS[id].there(c);
+// The link a collection goes through, when it's on.
+const linkOf = (c) => Object.values(LINKS).find((L) => L.collections.includes(c) && serverOn(L.id)) || null;
+// The other app's data is newer than this Everyday understands: read, never written.
+const frozen = (c) => (CONTRACT_FILES.has(c) && contractTooNew()) || (c === 'p_prefs' && contractVersion(state.p_prefs) > PAL_CONTRACT);
 const tab = uid();
-const srv = { pending: [], seen: new Map(), cursor: 0, tag: '', lastKey: 0 };
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const nameOf = (c, id) => `${c}/${id}`;
+const byId = (x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
 
 // What each record looked like when last saved: an edit's `before`, whatever the code did to the object meanwhile.
-function remember() {
-  srv.seen.clear();
-  for (const c of COLLECTIONS) for (const x of state[c]) srv.seen.set(nameOf(c, x.id), JSON.stringify(x));
+function remember(L) {
+  L.seen.clear();
+  for (const c of L.collections) for (const x of state[c]) L.seen.set(nameOf(c, x.id), JSON.stringify(x));
 }
-function newKey() { srv.lastKey = Math.max(Date.now(), srv.lastKey + 1); return `op:${String(srv.lastKey).padStart(15, '0')}-${tab}`; }
-function queueEdit(c, rec, more = null) {
-  const k = nameOf(c, rec.id); const was = srv.seen.get(k); const now = JSON.stringify(rec);
-  const edit = { key: newKey(), c, id: rec.id, before: was && !more ? JSON.parse(was) : null, after: JSON.parse(now), ...more };
-  srv.seen.set(k, now);
-  srv.pending.push(edit);
+function newKey(L) { L.lastKey = Math.max(Date.now(), L.lastKey + 1); return `${L.op}${String(L.lastKey).padStart(15, '0')}-${tab}`; }
+function queueEdit(L, c, rec, more = null) {
+  const k = nameOf(c, rec.id); const was = L.seen.get(k); const now = JSON.stringify(rec);
+  const edit = { key: newKey(L), c, id: rec.id, before: was && !more ? JSON.parse(was) : null, after: JSON.parse(now), ...more };
+  L.seen.set(k, now);
+  L.pending.push(edit);
   return edit;
 }
-function putWhole(s, c) { s.put(state[c], c); s.put({ cursor: srv.cursor, tag: srv.tag, tab }, `cur:${c}`); }
+function putWhole(s, L, c) { s.put(state[c], c); s.put({ cursor: L.cursor, tag: L.tag, tab }, L.cur + c); }
 // A collection that didn't change only moves its position forward, unless another tab saved it last.
-function putPosition(s, c) {
-  const r = s.get(`cur:${c}`);
-  r.onsuccess = () => { if (r.result?.tab === tab) s.put({ cursor: srv.cursor, tag: srv.tag, tab }, `cur:${c}`); else putWhole(s, c); };
+function putPosition(s, L, c) {
+  const r = s.get(L.cur + c);
+  r.onsuccess = () => { if (r.result?.tab === tab) s.put({ cursor: L.cursor, tag: L.tag, tab }, L.cur + c); else putWhole(s, L, c); };
 }
 
-async function loadServerSide() {
+async function loadServerSide(L) {
   const d = await db();
   let from = null;
   if (d) {
     const got = {};
     await new Promise((resolve, reject) => {
       const tx = d.transaction(STORE); const s = tx.objectStore(STORE);
-      for (const c of COLLECTIONS) for (const k of [c, `cur:${c}`]) { const r = s.get(k); r.onsuccess = () => { got[k] = r.result; }; }
+      for (const c of L.collections) for (const k of [c, L.cur + c]) { const r = s.get(k); r.onsuccess = () => { got[k] = r.result; }; }
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
     });
-    for (const c of COLLECTIONS) {
+    for (const c of L.collections) {
       state[c] = got[c] || [];
-      const cur = got[`cur:${c}`] || { cursor: 0, tag: '' };
+      const cur = got[L.cur + c] || { cursor: 0, tag: '' };
       if (!from || cur.cursor < from.cursor) from = cur;
     }
-    srv.pending = await kvWith('op:');
+    L.pending = await kvWith(L.op);
   }
-  srv.cursor = from?.cursor || 0; srv.tag = from?.tag || '';
-  srv.lastKey = Math.max(0, ...srv.pending.map((p) => Number(p.key.slice(3, 18)) || 0));
+  L.cursor = from?.cursor || 0; L.tag = from?.tag || '';
+  L.lastKey = Math.max(0, ...L.pending.map((p) => Number(p.key.slice(L.op.length, L.op.length + 15)) || 0));
   // An edit waiting here may be missing from a collection another tab saved after it.
-  for (const p of srv.pending) setRecord(p.c, mergeEdit(p.before, p.after, state[p.c].find((x) => x.id === p.id) || null).rec);
-  remember();
+  for (const p of L.pending) setRecord(p.c, mergeEdit(p.before, p.after, state[p.c].find((x) => x.id === p.id) || null, null, p.c).rec);
+  remember(L);
 }
 function setRecord(c, rec) {
   const i = state[c].findIndex((x) => x.id === rec.id);
   if (i >= 0) state[c][i] = copy(rec); else state[c].push(copy(rec));
 }
 
-export const pendingCount = () => srv.pending.length;
-export const serverPosition = () => ({ cursor: srv.cursor, tag: srv.tag });
+// Waiting to go up, on one link or on all (an edit made just before the other app's data became too new stays here).
+export const pendingCount = (id = null) => (id ? [id] : linksOn()).reduce((n, k) => n + LINKS[k].pending.filter((p) => !frozen(p.c)).length, 0);
+export const serverPosition = (id = 'home') => ({ cursor: LINKS[id].cursor, tag: LINKS[id].tag });
 // The edits to send next, oldest first; those another tab left behind included.
-export async function nextEdits(max = 500, maxChars = 4_000_000) {
-  const mine = new Set(srv.pending.map((p) => p.key));
-  const others = (await kvWith('op:')).filter((p) => !mine.has(p.key));
-  const all = [...srv.pending, ...others].sort((a, b) => (a.key < b.key ? -1 : 1));
+export async function nextEdits(id = 'home', max = 500, maxChars = 4_000_000) {
+  const L = LINKS[id];
+  const mine = new Set(L.pending.map((p) => p.key));
+  const others = (await kvWith(L.op)).filter((p) => !mine.has(p.key));
+  const all = [...L.pending, ...others].filter((p) => !frozen(p.c)).sort((a, b) => (a.key < b.key ? -1 : 1));
   const out = []; let n = 0;
   for (const p of all) { n += JSON.stringify(p).length; if (out.length && (out.length >= max || n > maxChars)) break; out.push(p); }
   return out;
 }
 
 // The server's answer: its records, with the edits still waiting here put back on top.
-export async function takeFromServer({ records, cursor, tag }, sent) {
+export async function takeFromServer({ records, cursor, tag }, sent, id = 'home') {
+  const L = LINKS[id];
   const done = new Set(sent.map((p) => p.key));
-  srv.pending = srv.pending.filter((p) => !done.has(p.key));
+  L.pending = L.pending.filter((p) => !done.has(p.key));
   const waiting = new Map();
-  for (const p of srv.pending) { const k = nameOf(p.c, p.id); if (!waiting.has(k)) waiting.set(k, []); waiting.get(k).push(p); }
+  for (const p of L.pending) { const k = nameOf(p.c, p.id); if (!waiting.has(k)) waiting.set(k, []); waiting.get(k).push(p); }
   const index = new Map(); const touched = new Set();
-  for (const { c, rec: got } of records) {
-    if (!COLLECTIONS.includes(c) || !got?.id) continue;
+  for (const { c: there, rec: got } of records) {
+    const c = L.here(there);
+    if (!L.collections.includes(c) || !got?.id) continue; // (Ricette's import queue, say)
     const k = nameOf(c, got.id);
     let rec = got;
-    for (const p of waiting.get(k) || []) rec = mergeEdit(p.before, p.after, rec).rec;
-    const was = srv.seen.get(k);
+    for (const p of waiting.get(k) || []) rec = mergeEdit(p.before, p.after, rec, null, c).rec;
+    const was = L.seen.get(k);
     if (was && same(JSON.parse(was), rec)) continue;
     const text = JSON.stringify(rec);
     if (!index.has(c)) index.set(c, new Map(state[c].map((x) => [x.id, x])));
     index.get(c).set(rec.id, JSON.parse(text));
-    srv.seen.set(k, text);
+    L.seen.set(k, text);
     touched.add(c);
   }
   // Same order every time (by id), on every device. A new list: nothing on screen holds a half-changed one.
-  for (const c of touched) state[c] = [...index.get(c).values()].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
-  srv.cursor = cursor; srv.tag = tag;
+  for (const c of touched) state[c] = [...index.get(c).values()].sort(byId);
+  L.cursor = cursor; L.tag = tag;
   await kvAll((s) => {
-    for (const c of COLLECTIONS) if (touched.has(c)) putWhole(s, c); else putPosition(s, c);
+    for (const c of L.collections) if (touched.has(c)) putWhole(s, L, c); else putPosition(s, L, c);
     for (const k of done) s.delete(k);
   });
   for (const c of touched) emit(c);
@@ -374,31 +399,74 @@ export async function takeFromServer({ records, cursor, tag }, sent) {
 
 // Everything here goes up (again): the first time, or when the server isn't where this device left it (restored from
 // a backup). `moved`: these records come from the GitHub repository the server was filled from.
-export async function sendEverything({ url = null, key = null, moved = false } = {}) {
-  if (url) { srv.pending = []; Object.assign(state.settings, { serverUrl: url, serverKey: key }); }
-  srv.cursor = 0; srv.tag = '';
-  const waiting = new Set(srv.pending.map((p) => nameOf(p.c, p.id)));
+export async function sendEverything({ id = 'home', url = null, key = null, moved = false } = {}) {
+  const L = LINKS[id];
+  if (url) { L.pending = []; Object.assign(state.settings, { [L.url]: url, [L.key]: key }); }
+  L.cursor = 0; L.tag = '';
+  const waiting = new Set(L.pending.map((p) => nameOf(p.c, p.id)));
   const fresh = [];
-  for (const c of COLLECTIONS) for (const x of state[c]) if (!waiting.has(nameOf(c, x.id))) fresh.push(queueEdit(c, x, { before: null, ...(moved ? { moved: true } : {}) }));
+  for (const c of L.collections) for (const x of state[c]) if (!frozen(c) && !waiting.has(nameOf(c, x.id))) fresh.push(queueEdit(L, c, x, { before: null, ...(moved ? { moved: true } : {}) }));
   state.meta.dirty = true;
   await kvAll((s) => {
-    if (url) { s.delete(IDBKeyRange.bound('op:', 'op:\uffff')); s.put(state.settings, 'settings'); }
-    for (const c of COLLECTIONS) putWhole(s, c);
+    if (url) { s.delete(IDBKeyRange.bound(L.op, `${L.op}\uffff`)); s.put(state.settings, 'settings'); }
+    for (const c of L.collections) putWhole(s, L, c);
     for (const p of fresh) s.put(p, p.key);
     s.put(state.meta, 'meta');
   });
   if (url) emit('settings');
 }
 // Forget what came from the server and what was waiting for it (emptying the device, or leaving the server).
-export async function forgetServerSide() {
-  srv.pending = []; srv.cursor = 0; srv.tag = '';
-  remember();
-  await kvAll((s) => { s.delete(IDBKeyRange.bound('op:', 'op:\uffff')); s.delete(IDBKeyRange.bound('cur:', 'cur:\uffff')); });
+export async function forgetServerSide(id = 'home') {
+  const L = LINKS[id];
+  L.pending = []; L.cursor = 0; L.tag = '';
+  remember(L);
+  await kvAll((s) => { s.delete(IDBKeyRange.bound(L.op, `${L.op}\uffff`)); s.delete(IDBKeyRange.bound(L.cur, `${L.cur}\uffff`)); });
+}
+// (v141) Starts reading Ricette or Palestra from the server, in one step: `records` is all it has there. `keep`: this
+// device comes from that app's GitHub repository; what it holds there and the server doesn't goes up, to be joined.
+export async function adoptServer(id, { url, key, records, cursor, tag, keep = [], settings = {} }) {
+  const L = LINKS[id];
+  const before = Object.fromEntries(keep.map((c) => [c, state[c]]));
+  Object.assign(state.settings, settings, { [L.url]: url, [L.key]: key });
+  Object.assign(L, { pending: [], cursor, tag });
+  for (const c of L.collections) state[c] = records.filter((r) => L.here(r.c) === c && r.rec?.id).map((r) => r.rec).sort(byId);
+  remember(L);
+  const edits = [];
+  for (const c of keep) {
+    const there = new Map(state[c].map((x) => [x.id, x]));
+    for (const x of before[c]) {
+      if (same(there.get(x.id), x) || frozen(c)) continue;
+      setRecord(c, mergeEdit(null, x, there.get(x.id) || null, null, c).rec);
+      edits.push(queueEdit(L, c, x, { before: null, moved: true }));
+    }
+  }
+  remember(L);
+  if (edits.length) state.meta.dirty = true;
+  await kvAll((s) => {
+    s.delete(IDBKeyRange.bound(L.op, `${L.op}\uffff`));
+    s.put(state.settings, 'settings'); s.put(state.meta, 'meta');
+    for (const c of L.collections) putWhole(s, L, c);
+    for (const p of edits) s.put(p, p.key);
+  });
+  emit('settings');
+  for (const c of L.collections) emit(c);
+}
+// Changes to records of a link that carry their own name for the server (`op`), so the same one made twice, by two
+// tabs, counts once. `meta` is saved in the same step.
+export async function queueNamed(edits, meta = {}) {
+  const rows = [];
+  for (const { c, rec, op } of edits) { const L = linkOf(c); setRecord(c, rec); rows.push({ L, c, edit: { ...queueEdit(L, c, rec), op } }); }
+  for (const { L, edit } of rows) L.pending = L.pending.map((p) => (p.key === edit.key ? edit : p));
+  Object.assign(state.meta, meta, rows.length ? { dirty: true } : {});
+  await kvAll((s) => { for (const { L, c, edit } of rows) { putWhole(s, L, c); s.put(edit, edit.key); } s.put(state.meta, 'meta'); });
+  for (const c of new Set(rows.map((x) => x.c))) emit(c);
+  emit('meta');
 }
 
 // A whole collection written by this device (the Google Calendar sync's): with a server, only what changed goes up.
 export async function putCollection(collection, items) {
-  if (!serverOn()) { await replaceCollection(collection, items); return; }
+  const L = linkOf(collection);
+  if (!L) { await replaceCollection(collection, items); return; }
   const next = new Map(items.map((x) => [x.id, x])); const now = new Map(state[collection].map((x) => [x.id, x]));
   const field = SHARDED[collection]; const changes = [];
   for (const [id, x] of next) if (!now.has(id) || !same(now.get(id), x)) changes.push(x);
@@ -406,8 +474,8 @@ export async function putCollection(collection, items) {
   if (!changes.length) return;
   for (const x of changes) now.set(x.id, x);
   state[collection] = [...now.values()].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
-  const edits = changes.map((x) => queueEdit(collection, x));
+  const edits = changes.map((x) => queueEdit(L, collection, x));
   state.meta.dirty = true;
-  await kvAll((s) => { putWhole(s, collection); for (const p of edits) s.put(p, p.key); s.put(state.meta, 'meta'); });
+  await kvAll((s) => { putWhole(s, L, collection); for (const p of edits) s.put(p, p.key); s.put(state.meta, 'meta'); });
   emit(collection);
 }

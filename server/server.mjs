@@ -14,6 +14,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createGzip, gzipSync } from 'node:zlib';
+import { openBlobs, TYPES } from './blobs.mjs';
 import { BadRequest, openDb } from './db.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,10 +22,6 @@ const MAX_BODY = 32 * 1024 * 1024;
 const KEEP_BACKUPS = 30;
 // The web app: the same files as apk/copy-web.mjs, nothing else of the repository.
 const PART = /^(index\.html|manifest\.webmanifest|guide-(it|en)\.html|sw\.js|(css|js|icons|guide)\/[\w./-]+)$/;
-const TYPES = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg',
-};
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 
 // ---------- people ----------
@@ -55,11 +52,24 @@ export function makeServer({ dir, root = ROOT }) {
   const users = people(dir);
   const dbs = new Map(); const live = new Map(); // name → its database, its open devices
   const dbOf = (name) => { if (!dbs.has(name)) dbs.set(name, openDb(join(dir, `${name}.db`))); return dbs.get(name); };
-  const tell = (name) => { const msg = `data: ${dbOf(name).rev()}\n\n`; for (const res of live.get(name) || []) res.write(msg); };
+  const files = new Map();
+  const blobsOf = (name) => { if (!files.has(name)) files.set(name, openBlobs(join(dir, `${name}-files`))); return files.get(name); };
+  const tell = (name) => { for (const say of live.get(name) || []) say(); };
+  // An open line: the position of each of `names` (one number, or a list when several were asked for), at once and each time one moves.
+  function openLine(res, names, many) {
+    const revs = () => (many ? JSON.stringify(names.map((n) => (n ? dbOf(n).rev() : null))) : dbOf(names[0]).rev());
+    const say = () => res.write(`data: ${revs()}\n\n`);
+    res.writeHead(200, { ...CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    const mine = new Set(names.filter(Boolean));
+    for (const n of mine) { if (!live.has(n)) live.set(n, new Set()); live.get(n).add(say); }
+    say();
+    const beat = setInterval(() => res.write(': \n\n'), 25_000);
+    res.on('close', () => { clearInterval(beat); for (const n of mine) live.get(n).delete(say); });
+  }
 
   const CORS = { // the key travels in a header, never in a cookie, so any page may ask (the APK's and GitHub Pages' among them)
     'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS', 'Access-Control-Max-Age': '86400', 'Access-Control-Allow-Private-Network': 'true',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Access-Control-Allow-Private-Network': 'true',
   };
   function send(req, res, status, body) {
     let out = Buffer.from(JSON.stringify(body));
@@ -77,10 +87,18 @@ export function makeServer({ dir, root = ROOT }) {
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS).end(); return; }
     const path = url.pathname.slice('/api/'.length); const route = `${req.method} ${path}`;
     if (route === 'GET hello') { send(req, res, 200, { everyday: 1 }); return; }
+    const refuse = async () => { await new Promise((ok) => { setTimeout(ok, 300); }); send(req, res, 401, { error: 'auth' }); };
+    if (route === 'POST live') { // (v141) one line for several apps' data: browsers keep few connections open
+      const { keys } = await bodyOf(req);
+      if (!Array.isArray(keys) || !keys.length || keys.length > 10) throw new BadRequest('keys');
+      const names = keys.map((k) => users.byKey(String(k)));
+      if (names.some(Boolean)) openLine(res, names, true); else await refuse();
+      return;
+    }
     const name = users.byKey(/^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1] || '');
-    if (!name) { await new Promise((ok) => { setTimeout(ok, 300); }); send(req, res, 401, { error: 'auth' }); return; }
+    if (!name) { await refuse(); return; }
     const db = dbOf(name);
-    if (route === 'GET me') { send(req, res, 200, { name, rev: db.rev() }); return; }
+    if (route === 'GET me') { send(req, res, 200, { name, rev: db.rev(), blobs: true }); return; }
     if (route === 'POST sync') {
       const b = await bodyOf(req); const was = db.rev();
       const out = db.sync(b);
@@ -88,19 +106,24 @@ export function makeServer({ dir, root = ROOT }) {
       if (db.rev() !== was) tell(name);
       return;
     }
-    if (route === 'GET live') { // an open line: a number each time something changes
-      res.writeHead(200, { ...CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-      res.write(`data: ${db.rev()}\n\n`);
-      if (!live.has(name)) live.set(name, new Set());
-      live.get(name).add(res);
-      const beat = setInterval(() => res.write(': \n\n'), 25_000);
-      res.on('close', () => { clearInterval(beat); live.get(name).delete(res); });
-      return;
-    }
+    if (route === 'GET live') { openLine(res, [name], false); return; }
     if (route === 'GET ids') { send(req, res, 200, db.ids()); return; }
     if (route === 'GET file') { const f = db.readFile(url.searchParams.get('path') || ''); send(req, res, f ? 200 : 404, f || { error: 'notfound' }); return; }
     if (route === 'PUT file') { const b = await bodyOf(req); const ok = db.writeFile(b.path, b.text, b.sha ?? null); send(req, res, ok ? 200 : 409, { ok }); return; }
     if (route === 'GET files') { send(req, res, 200, db.listFiles(url.searchParams.get('prefix') || '')); return; }
+    // Photos and books: the bytes as they are.
+    if (path === 'blobs' && req.method === 'GET') { send(req, res, 200, blobsOf(name).list(url.searchParams.get('prefix') || '')); return; }
+    if (path === 'blob') {
+      const at = url.searchParams.get('path') || ''; const blobs = blobsOf(name);
+      if (req.method === 'PUT') { send(req, res, 200, { ok: true, size: await blobs.put(at, req) }); return; }
+      if (req.method === 'DELETE') { send(req, res, 200, { ok: true, deleted: blobs.remove(at) }); return; }
+      const f = req.method === 'GET' ? blobs.get(at) : null;
+      if (f) {
+        res.writeHead(200, { ...CORS, 'Content-Type': f.type, 'Content-Length': f.size, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' });
+        createReadStream(f.file).on('error', () => res.destroy()).pipe(res);
+        return;
+      }
+    }
     send(req, res, 404, { error: 'notfound' });
   }
 
@@ -124,7 +147,7 @@ export function makeServer({ dir, root = ROOT }) {
       if (url.pathname.startsWith('/api/')) await api(req, res, url); else page(req, res, url);
     } catch (e) {
       const bad = e instanceof BadRequest || e instanceof URIError || e?.code === 'ERR_INVALID_URL';
-      if (!bad) console.error(e);
+      if (!bad && e?.code !== 'ECONNRESET') console.error(e); // (an upload cut off halfway: sent again)
       if (res.headersSent) res.destroy(); else send(req, res, bad ? 400 : 500, { error: bad ? e.message : 'server' });
     }
   });
@@ -133,6 +156,7 @@ export function makeServer({ dir, root = ROOT }) {
   function backups(day = new Date().toISOString().slice(0, 10)) {
     const to = join(dir, 'backups'); mkdirSync(to, { recursive: true });
     for (const name of users.list()) {
+      blobsOf(name).tidy();
       const file = join(to, `${name}.${day}.db`);
       if (!existsSync(file)) { rmSync(`${file}.new`, { force: true }); dbOf(name).backup(`${file}.new`); renameSync(`${file}.new`, file); }
       const mine = readdirSync(to).filter((f) => f.startsWith(`${name}.`) && f.endsWith('.db')).sort();
@@ -140,7 +164,7 @@ export function makeServer({ dir, root = ROOT }) {
     }
   }
   return {
-    server, users, dbOf, backups,
+    server, users, dbOf, blobsOf, backups,
     close() { server.closeAllConnections(); server.close(); for (const d of dbs.values()) d.close(); dbs.clear(); },
   };
 }

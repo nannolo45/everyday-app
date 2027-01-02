@@ -20,6 +20,10 @@ export function same(a, b) {
 // Fields that only make sense together: when both sides touched any of them, all come from the newest edit
 // (never the day of one move with the hour of another).
 const TOGETHER = [['date', 'start'], ['done', 'doneAt', 'outcome', 'missedAt'], ['startedAt', 'endedAt', 'pausedAt', 'pausedMs']];
+// (v141) The same for one collection only, by its name on the server: Ricette's and Palestra's too. A recipe's step photos
+// go with its steps by position; a preference is one value (never the days of one plan with the start of another).
+const TOGETHER_IN = { recipes: [['steps', 'stepPhotos']], prefs: [['value']], pantry: [['qty', 'unit', 'track', 'level']], shopping: [['qty', 'unit']] };
+const groupsOf = (c) => [...TOGETHER, ...(TOGETHER_IN[c.replace(/^[rp]_/, '')] || [])];
 
 const allIds = (l) => l.every((x) => isObj(x) && x.id != null) && new Set(l.map((x) => x.id)).size === l.length;
 // Lists of names or ids (categories, skipped days); a pair of times is one value, not a list.
@@ -67,8 +71,9 @@ function mergeFields(before, mine, theirs, mineWins, log) {
 // → {rec, lost}: the record to keep, and whether something one side wrote isn't in it.
 // `times` (the server has it): when each field of `current` was last changed, `*` for the rest. Without it the whole
 // record's time stands in, and an old title could win because something else in the record changed later.
+// `c` is the collection, for its own rules (Everyday's names for the other apps' collections, r_… and p_…, count as theirs).
 // `current` is null when the record isn't there; `before` is null when the device had never seen it.
-export function mergeEdit(before, after, current, times = null) {
+export function mergeEdit(before, after, current, times = null, c = '') {
   if (!current || (before && same(before, current)) || same(after, current)) return { rec: after, lost: false };
   const mineWins = (after.updatedAt || 0) > (current.updatedAt || 0);
   // Nothing in common to compare with, or a deletion on either side: one of the two, whole.
@@ -77,7 +82,7 @@ export function mergeEdit(before, after, current, times = null) {
   const rec = {};
   const wins = (...keys) => (after.updatedAt || 0) > (times ? Math.max(...keys.map((k) => times[k] ?? times['*'] ?? 0)) : current.updatedAt || 0);
   const skip = new Set(['updatedAt']);
-  for (const group of TOGETHER) {
+  for (const group of groupsOf(c)) {
     const touched = (x) => group.some((k) => !same(field(before, k), field(x, k)));
     if (!touched(after) || !touched(current)) continue;
     if (group.some((k) => !same(field(after, k), field(current, k)))) log.lost = true;

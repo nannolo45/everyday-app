@@ -66,7 +66,7 @@ export function openDb(path) {
     const current = row ? JSON.parse(row.data) : null; const times = row ? JSON.parse(row.times) : {};
     // Moving from GitHub, one device after the other: the first one brought the version they all had.
     if (moved && !before && current) before = JSON.parse(q.first.get(c, id).data);
-    const { rec, lost } = mergeEdit(before, after, current, times);
+    const { rec, lost } = mergeEdit(before, after, current, times, c);
     if (lost) q.clash.run(now, c, id, device, JSON.stringify(after), JSON.stringify(current), JSON.stringify(rec));
     if (current && same(rec, current)) return;
     const data = JSON.stringify(rec);

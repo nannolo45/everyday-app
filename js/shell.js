@@ -6,8 +6,8 @@ import { t } from './i18n.js';
 import { ensureAllSeries, migrateBlocksToEvents } from './model.js';
 import { isDate, nowMinutes, setClock12, today } from './plan.js';
 import { isDragging } from './sortable.js';
-import { applySharedSettings, live, seedSharedSettings, serverOn, state } from './store.js';
-import { isConfigured, isSyncing, ricetteConfigured, syncNow } from './sync.js';
+import { applySharedSettings, linksOn, live, seedSharedSettings, state } from './store.js';
+import { isSyncing, ricetteConfigured, syncable, syncNow } from './sync.js';
 import { setUserFoods } from './foods.js';
 import { scheduleTravelRefresh } from './travel-plan.js';
 import { SH, shopReader } from './views/shop.js';
@@ -29,7 +29,7 @@ import { viewReport } from './views/report.js';
 export let syncTimer = null;
 // A sync a moment from now (changes come in bursts: one sync for all of them), or none.
 // (v140) Your own server takes them at once: almost no wait.
-const soon = () => (serverOn() ? 400 : 2500);
+const soon = () => (linksOn().length ? 400 : 2500);
 export function scheduleSync(ms = soon()) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms); }
 export function cancelScheduledSync() { clearTimeout(syncTimer); syncTimer = null; }
 export function syncScheduled() { return Boolean(syncTimer); }
@@ -42,7 +42,7 @@ export function changed() {
 
 export async function runSync() {
   syncTimer = null;
-  if (!isConfigured()) { updateSyncBadge(); return; }
+  if (!syncable()) { updateSyncBadge(); return; }
   updateSyncBadge(true);
   await syncNow();
   // Settings: what other devices changed comes in; settings from before they were shared go up once.
@@ -80,7 +80,7 @@ export function updatePlanCount() {
 export function updateSyncBadge(syncing = isSyncing()) {
   const b = $('#sync');
   let st;
-  if (!isConfigured()) st = 'local';
+  if (!syncable()) st = 'local';
   else if (syncing) st = 'syncing';
   else if (!navigator.onLine) st = 'offline';
   else if (state.meta.lastError && state.meta.lastError !== 'network') st = 'error';
