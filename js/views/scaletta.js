@@ -14,6 +14,7 @@ import { openTaskChecklist } from '../editors.js';
 import { slotOptions } from '../weekpick.js';
 import { ghostHtml, ghostOpen, LT, linkPill, linksFor, lname, node, pillMenuHtml, PORTS, previewHtml, when } from '../graph.js';
 import { filoClick, savedFiliHtml } from '../fili.js';
+import { filoNoteHtml, filoNotes } from '../notes.js';
 import { behindCard, conflictBanner, dayBand, planCard, weekStart } from './planner.js';
 
 // ---------- what a day holds (also for the map) ----------
@@ -141,11 +142,11 @@ function chainHtml(c) {
   const by = steps.map((x) => (isDoneT(x) ? '' : x.due || '')).sort().pop();
   const head = `<h4><i></i><span>${esc(name)}</span><small>${esc([t('ch_of', nd, steps.length), by && t('ch_by', relDay(by))].filter(Boolean).join(' · '))}${bad ? ' · ⚠' : ''}</small></h4>${segs(nd, steps.length)}`;
   const more = (o) => `<button type="button" class="ch-more" data-action="sc-chain" data-id="${esc(key)}" aria-expanded="${o}">${esc(t(o ? 'ch_less' : 'ch_all2'))} ${o ? '▴' : '▾'}</button>`;
-  if (!forced && !(ui.chOpen || []).includes(key)) return `<section class="ch" style="--c:${esc(color)}">${head}${steps.filter((x) => !isDoneT(x)).slice(0, 2).map((x) => miniHtml(x, pre)).join('')}${more(false)}</section>`;
+  if (!forced && !(ui.chOpen || []).includes(key)) return `<section class="ch" style="--c:${esc(color)}">${head}${filoNoteHtml(steps)}${steps.filter((x) => !isDoneT(x)).slice(0, 2).map((x) => miniHtml(x, pre)).join('')}${more(false)}</section>`;
   return `<section class="ch" style="--c:${esc(color)}">${head}
     <label class="ch-gap"><span>${esc(t('ch_nameL'))}</span><input data-chname="${esc(key)}" value="${esc(own || '')}" placeholder="${esc(name)}" maxlength="60" autocomplete="off"></label>
-    ${steps.map((x, i) => stepHtml(x, i, pre, x === last)).join('')}
-    ${ui.gr && !ui.gr.pv && ui.gr.from === lastId ? ghostHtml() : `<button type="button" class="ch-add" data-action="sc-addafter" data-id="${esc(lastId)}">＋ ${esc(t('ch_addAfter', last.title))}</button>`}<button type="button" class="ch-add" data-action="sc-fl-save" data-id="${esc(key)}">⧉ ${esc(t('fl_save'))}</button>${more(true)}</section>`;
+    ${filoNoteHtml(steps)}${steps.map((x, i) => stepHtml(x, i, pre, x === last)).join('')}
+    ${ui.gr && !ui.gr.pv && ui.gr.from === lastId ? ghostHtml() : `<button type="button" class="ch-add" data-action="sc-addafter" data-id="${esc(lastId)}">＋ ${esc(t('ch_addAfter', last.title))}</button>`}<button type="button" class="ch-add" data-action="sc-fl-save" data-id="${esc(key)}">⧉ ${esc(t('fl_save'))}</button>${filoNotes(steps).length ? '' : `<button type="button" class="ch-add" data-action="nt-filo" data-id="${esc(key)}">✎ ${esc(t('nt_add'))}</button>`}${more(true)}</section>`;
 }
 function range(v, date) {
   if (v === 'week') { const w = weekStart(date); return [w, addDays(w, 6)]; }

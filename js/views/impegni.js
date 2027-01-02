@@ -16,6 +16,7 @@ import { get, live, remove, saveSettings, state, upsert } from '../store.js';
 import { palestraConfigured, ricetteConfigured } from '../sync.js';
 import { changed, render } from '../shell.js';
 import { trashTask } from '../trash.js';
+import { catNoteHtml, notes, notesHtml, notesSearch } from '../notes.js';
 import { isPalestra } from '../palestra.js';
 import { durField, openModal, readDur, searchBox } from '../widgets.js';
 import { openWeekGrid } from '../weekgrid.js';
@@ -48,6 +49,7 @@ export function defaultViews() {
     { id: 'rtn', pin: true, f: { type: ['repeat'] }, by: 'cat', dir: 1 }, // (v117) ↻ Routine: what repeats, this week
     { id: 'week', pin: false, f: { when: ['today', 'week'] }, by: 'when', dir: 1 },
     { id: 'shop', pin: true, shop: true, f: {} },
+    { id: 'notes', pin: true, f: {} }, // (v139) 📝 Note: js/notes.js
     { id: 'workout', pin: true, f: { src: ['palestra'] }, app: 'palestra', by: 'when', dir: 1 }, // (v102) Palestra's workouts, not all of Salute
     { id: 'home', pin: true, f: { cat: ['home'] }, by: 'when', dir: 1 },
     { id: 'routine', pin: true, f: { type: ['repeat'] }, by: 'cat', dir: 1 }, // (v81) the routines' week, ready
@@ -61,7 +63,8 @@ export function defaultViews() {
 // 🏋 Palestra with Palestra connected. Their name and icon are fixed; untick them (no tab) or take them away («Togli»): a
 // taken-away one waits under «Viste di serie tolte» (settings.viewsGone) to be put back. Without its app a
 // view hides by itself, keeping its place for when the app is back.
-export const BUILTIN = { done: { ic: '✓', app: null }, rtn: { ic: '↻', app: null }, routine: { ic: '★', app: null }, shop: { ic: '🛒', app: null }, workout: { ic: '🏋', app: 'palestra' } };
+export const BUILTIN = { done: { ic: '✓', app: null }, rtn: { ic: '↻', app: null }, routine: { ic: '★', app: null }, shop: { ic: '🛒', app: null }, notes: { ic: '📝', app: null }, workout: { ic: '🏋', app: 'palestra' } };
+const bare = (v) => v.shop || v.id === 'done' || v.id === 'notes'; // views with their own look: no layout, grouping or filters
 const appOn = (a) => !a || (a === 'ricette' ? ricetteConfigured() : palestraConfigured());
 export const goneViews = () => [...new Set([...(state.settings.viewsGone || []), ...(state.settings.rtViewGone ? ['routine'] : [])])].filter((id) => BUILTIN[id]);
 function allViews() {
@@ -149,7 +152,7 @@ export function lookOf(v) {
 }
 const tryOut = (v, patch) => { ui.vTemp = { ...(ui.vTemp?.id === v.id ? ui.vTemp : {}), id: v.id, ...patch }; };
 export function setLook(patch, v = curView()) {
-  if (v.shop || v.id === 'done') return;
+  if (bare(v)) return;
   if (patch.lay === 'habit' && !isRoutineList(v)) return;
   // from the old app-wide Kanban or Riquadri back to the list: the order the list had
   const back = patch.lay === 'list' && !v.lay && !(ui.vTemp?.id === v.id && ui.vTemp.by) && ['kanban', 'boxes'].includes(baseLook(v).lay);
@@ -165,13 +168,13 @@ export function keepLook() {
   patchView(v.id, { ...lookOf(v), ...(v.fixed ? {} : { f: filterOf(v) }) });
   ui.vTemp = null; toast(t('lk_kept', viewName(v))); render();
 }
-const draftOf = (v) => (v.shop || v.id === 'done' ? undefined : { name: '', f: filterOf(v), ...lookOf(v) });
+const draftOf = (v) => (bare(v) ? undefined : { name: '', f: filterOf(v), ...lookOf(v) });
 export const newFromLook = () => openNewView(draftOf(curView()));
 const byName = (k) => t(k === 'saved' ? 'srt_type' : `srt_${k}`);
 const byLabel = (k) => (k === 'none' ? t('srt_none') : t('lk_by', byName(k)));
 // «Kanban per stato · Lavoro»: what a view is, in the list of views
 function aboutView(v) {
-  if (v.shop || v.id === 'done') return '';
+  if (bare(v)) return '';
   const L = baseLook(v); const f = v.f || {};
   const lay = L.lay === 'habit' && (f.type || []).join() !== 'repeat' ? 'list' : L.lay;
   const how = `${t(`tv_${lay}`)}${['matrix', 'habit'].includes(lay) || L.by === 'none' ? '' : ` ${byLabel(L.by)}`}`;
@@ -182,7 +185,7 @@ const sameF = (a, b) => JSON.stringify(Object.entries(a || {}).filter(([, l]) =>
 const valLabel = (k, v) => (k === 'quick' ? `⚡ ${t('impQuick')}` : k === 'cat' ? (v ? catName(get('categories', v)) : t('noGroup')) : t(`vf_${k}_${v}`));
 export function showsText(v) {
   const f = filterOf(v);
-  if (v.shop) return t('vwShowsShop');
+  if (v.shop) return t('vwShowsShop'); if (v.id === 'notes') return t('nt_sub');
   const parts = ['type', 'state', 'when', 'cat', 'len', 'quick', 'src'].filter((k) => f[k]?.length).map((k) => f[k].map((x) => valLabel(k, x)).join(t('orWord')));
   return t('vwShows', parts.length ? parts.join(' · ') : t('vwEverything'));
 }
@@ -323,7 +326,7 @@ function tabList(cur) {
   const nUn = flagCount(); const nShop = live(SH()).filter((i) => !i.checked).length; const items = allItems();
   const l = viewList(); const shown = [...l.filter((v) => v.pin), ...(cur.pin ? [] : [cur])];
   return [...shown.map((v) => ({ label:viewName(v), on:v.id === cur.id, action:'vw-tab', id:v.id, cls:v.pin ? '' : 'loose', sub:classic() ? '' : aboutView(v),
-    n:v.id === 'done' ? items.filter((x) => x.done).length || '' : v.shop ? nShop || '' : items.filter((x) => !x.done && matches(x, v.f || {})).length || '' })),
+    n:v.id === 'done' ? items.filter((x) => x.done).length || '' : v.id === 'notes' ? notes().length || '' : v.shop ? nShop || '' : items.filter((x) => !x.done && matches(x, v.f || {})).length || '' })),
   { label:`＋ ${t('vwNew')}`, action:'vw-new', id:'', foot:true }, { label:`✎ ${t('vwEdit')}`, action:'vw-views', id:'', foot:true }];
 }
 const isRoutineList = (v) => { const f = filterOf(v); return (f.type || []).length === 1 && f.type[0] === 'repeat'; };
@@ -360,6 +363,7 @@ export function viewImpegni() {
   if (!state.settings.dueMig && !classic()) { const vs = state.settings.views; saveSettings({ dueMig: true, ...(vs ? { views: vs.map((x) => (x?.id === 'overview' && (x.by || 'added') === 'added' ? { ...x, by: 'due', dir: 1 } : x)) } : {}) }); } // (v100) Overview by deadline, once
   const v = curView();
   if (v.shop) return `${head(v)}${viewShop()}`; // (v83) the reader says where the list is
+  if (v.id === 'notes') return `${head(v, notesSearch())}${notesHtml((ui.taskQ || '').trim())}`; // (v139)
   const f = filterOf(v);
   const q = (ui.taskQ || '').trim();
   const ws = ui.routineWeek || weekStart(today());
@@ -375,6 +379,7 @@ export function viewImpegni() {
     : lookBar(v, L, n);
   const after = classic() ? '' : `${!isWide() && (ui.tqOpen || ui.taskQ) ? `<div class="lk-q">${searchHere(v)}</div>` : ''}${lookStrip(v)}`;
   if (v.id === 'done' && !classic()) return `${head(v, searchBox({ id: 'task-q', value: ui.taskQ || '', ph: t('searchIn', t('vw_doneV')) }))}${doneHtml(pool.filter((x) => x.done))}`;
+  const note = !classic() && !q && f.cat?.length === 1 && f.cat[0] ? catNoteHtml(f.cat[0]) : ''; // (v139) the category's note
   const nUn = flagCount();
   const card = !v.fixed || q ? '' : classic() ? (nUn ? `<div class="vw-card"><b>${esc(t('nToSort', nUn))}</b><button class="btn small primary" type="button" data-action="vw-triage">${esc(t('sortNow'))}</button></div>` : '') : overviewCards();
   const sv = isSalvate(v);
@@ -385,9 +390,9 @@ export function viewImpegni() {
   const freshSet = new Set(fresh);
   const body = groups.map((g) => { const l = g.list.filter((x) => !freshSet.has(x)); return l.length ? `<section class="vw-grp"><h3 class="vw-gh${g.key === 'late' && L.by === 'due' ? ' late' : ''}">${esc(g.label)} <small>${l.length}${(() => { const m = classic() ? 0 : l.filter((x) => typeOf(x) !== 'repeat').reduce((n, x) => n + (x.minutes || 30), 0); return m ? ` · ${esc(fmtDur(m))}` : ''; })()}</small></h3><ul class="list tasks${v.fixed ? ' plain' : ' saved routines'}${compactRows() ? ' cmp-rows' : ''}">${l.map(row).join('')}</ul></section>` : ''; }).join('');
   // (v112) Kanban · Matrice · Abitudini instead of the list (the lists, the filters and the search stay)
-  if (L.lay !== 'list') return `${head(v, tools, after)}${filterChips(v, f, changedF)}${L.lay === 'boxes' ? boxesView(list, L.by, groups) : L.lay === 'kanban' ? kanbanHtml(list, done, L.by, groups) : L.lay === 'matrix' ? matrixHtml(list) : habitHtml(list)}`;
+  if (L.lay !== 'list') return `${head(v, tools, after)}${filterChips(v, f, changedF)}${note}${L.lay === 'boxes' ? boxesView(list, L.by, groups) : L.lay === 'kanban' ? kanbanHtml(list, done, L.by, groups) : L.lay === 'matrix' ? matrixHtml(list) : habitHtml(list)}`;
   return `${head(v, tools, after)}
-  ${filterChips(v, f, changedF)}
+  ${filterChips(v, f, changedF)}${note}
   ${card}
   ${fresh.length ? `<section class="just-added"><h2 class="part-h ja-h">${esc(t('justAdded'))} <small>${fresh.length}</small></h2><ul class="list tasks fresh">${fresh.map(row).join('')}</ul></section>` : ''}
   ${(hasRep || sv) && !q && !state.settings.rhythmAsked && (v.f?.type || []).join() === 'repeat' ? rhythmCard() : ''}
