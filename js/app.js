@@ -39,7 +39,8 @@ import { plClick } from './pianifica.js';
 import './timefield.js';
 import { applyTheme } from './theme.js';
 applyTheme();
-import { classic, curView, filterClick, openComplete, openFilters, openNewView, openPick, openSort, openTriage, openViews, setView, setWeekly, setWhen, viewList } from './views/impegni.js';
+import { TVIEWS } from './views/taskviews.js';
+import { classic, curView, filterClick, keepLook, newFromLook, openComplete, openFilters, openGroup, openLook, openNewView, openPick, openSort, openTriage, openViews, resetLook, setLook, setView, setWeekly, setWhen, viewList } from './views/impegni.js';
 import { deleteTasks, purgeTrash, trashClick } from './trash.js';
 import { noteOpened, openSearch } from './search.js';
 import { actionsAfterMove } from './following.js';
@@ -440,22 +441,21 @@ view.addEventListener('click', (e) => {
     case 'focus-close': ui.focusOpen = false; render(); break;
     case 'focus-skip': { const b = runningBlock(); if (b) { focusSkip(b); changed(); } break; }
     case 'task-done-x': { const x = get('tasks', id); if (x) { if (checklistLeft(x.checklist || [], x.checked) > 0) openTaskChecklist(x); else { setTaskDone(x, true); changed(); } } break; }
-    case 'imp-quick': ui.impQuick = !ui.impQuick; render(); break;
     case 'ph-open': ui.phOpen = !ui.phOpen; render(); break; // (v113) the header's view picker
     case 'pv-open': ui.pvOpen = !ui.pvOpen; ui.pvTab = null; render(); break; // (v106) how the Planner looks
     case 'pv-tab': ui.pvTab = id; render(); break;
     case 'pv-use': saveSettings({ planStyle: id }); ui.pvTab = null; ui.lastHtml = null; render(); break;
-    // (v112) the same view menu in Da fare (tv) and Resoconto (rv)
-    case 'tv-open': ui.tvOpen = !ui.tvOpen; ui.tvTab = null; render(); break;
-    case 'tv-tab': ui.tvTab = id; render(); break;
-    case 'tv-use': saveSettings({ taskView: id }); ui.tvTab = null; ui.tvOpen = false; render(); break;
+    // (v138) Da fare: how this view looks, how it groups, and keeping what you changed
+    case 'lk-lay': openLook(); break;
+    case 'lk-by': openGroup(); break;
+    case 'lk-keep': keepLook(); break;
+    case 'lk-new': newFromLook(); break;
+    case 'lk-reset': resetLook(); break;
+    case 'lk-search': if (ui.tqOpen || ui.taskQ) { ui.tqOpen = false; ui.taskQ = ''; render(); } else { ui.tqOpen = true; render(); document.getElementById('task-q')?.focus(); } break;
+    // (v112) the same view menu in Resoconto (rv)
     case 'bx-mode': saveSettings({ [btn.dataset.scope]: id }); render(); break; // (v121) Riquadri: per categoria · quando · durata
     case 'bx-open': ui.bxOpen = { ...(ui.bxOpen || {}), [id]: !ui.bxOpen?.[id] }; render(); break;
     case 'bx-gap': ui.bxGap = (ui.bxGap || 0) + 1; render(); break;
-    case 'tv-kby': saveSettings({ kanbanBy: id }); render(); break;
-    case 'tv-rows': saveSettings({ rowsCompact: id === 'c' }); render(); break; // (v118) Righe Comode / Compatte
-    case 'tv-urg': saveSettings({ urgDays: Number(id) }); render(); break;
-    case 'tv-hdays': saveSettings({ habitDays: Number(id) }); render(); break;
     case 'rv-open': ui.rvOpen = !ui.rvOpen; ui.rvTab = null; render(); break;
     case 'rv-tab': ui.rvTab = id; render(); break;
     case 'rv-use': saveSettings({ reportView: id }); ui.rvTab = null; ui.rvOpen = false; render(); break;
@@ -536,7 +536,7 @@ view.addEventListener('click', (e) => {
     case 'prep-del': deleteTasks(id); break;
     case 'trash-back': case 'trash-forget': case 'trash-empty': trashClick(action, id); break; // (v137)
     case 'vf-x': case 'vf-reset': filterClick(action, btn.dataset); break;
-    case 'kb-add': openPlus(id.startsWith('cat:') ? { cat: id.slice(4) || null } : { today: id === 'planned' }); break;
+    case 'kb-add': openPlus(id.startsWith('cat:') ? { cat: id.slice(4) || null } : { today: id === 'planned', cat: curView().f?.cat?.length === 1 ? curView().f.cat[0] || null : null }); break;
     case 'fold': {
       // Done tasks start folded; everything else starts open. The choice is remembered.
       const cur = state.settings.folded ?? ['grp_done'];
@@ -699,11 +699,11 @@ setupDrag(view, {
     if (e.key === '[' && document.body.classList.contains('is-wide')) { e.preventDefault(); saveSettings({ railMini: !state.settings.railMini }); render(); return; }
     if (e.key === ']' && document.body.classList.contains('is-wide')) { e.preventDefault(); saveSettings({ paneHidden: !state.settings.paneHidden }); render(); return; }
     if (/^[1-4]$/.test(e.key) && route().name === 'plan') { e.preventDefault(); saveSettings({ planStyle: ['agenda', 'hours', 'scaletta', 'mappa'][Number(e.key) - 1] }); ui.pvTab = null; ui.lastHtml = null; render(); }
-    if (/^[1-4]$/.test(e.key) && route().name === 'tasks') { e.preventDefault(); saveSettings({ taskView: ['list', 'kanban', 'matrix', 'habit'][Number(e.key) - 1] }); ui.tvTab = null; render(); } // (v112) the same keys in Da fare
+    if (/^[1-5]$/.test(e.key) && route().name === 'tasks') { e.preventDefault(); setLook({ lay: TVIEWS[Number(e.key) - 1] }); render(); } // (v112) the same keys in Da fare
     if (/^[1-2]$/.test(e.key) && route().name === 'report') { e.preventDefault(); saveSettings({ reportView: ['summary', 'table'][Number(e.key) - 1] }); ui.rvTab = null; render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.phOpen) { ui.phOpen = false; render(); } }, true); // (v113)
-  for (const p of ['pv', 'tv', 'rv']) { // (v112) any view menu: a click outside or Esc closes it
+  for (const p of ['pv', 'rv']) { // (v112) any view menu: a click outside or Esc closes it
     document.addEventListener('click', (e) => { if (ui[`${p}Open`] && !e.target.closest?.(`.pv-pop, [data-action=${p}-open]`)) { ui[`${p}Open`] = false; if (!e.target.closest?.('[data-action]')) render(); } }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui[`${p}Open`]) { ui[`${p}Open`] = false; render(); } }, true);
   }

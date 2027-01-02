@@ -33,7 +33,7 @@ export function pageHead({ title, where = '', menu = '', tabs = [], acts = '', a
       ${pickHint ? `<span class="ph-pick-h">${esc(pickHint)}</span>` : ''}<span class="ph-pick-c" aria-hidden="true">▾</span></button>
     ${open ? `<div class="ph-sheet-bg" data-action="ph-open"></div><div class="ph-sheet" role="dialog" aria-label="${esc(pickTitle || title)}"><div class="ph-grab" aria-hidden="true"></div>
       ${pickTitle ? `<div class="ph-sheet-t">${esc(pickTitle)}</div>` : ''}
-      ${items.map((x) => `<button type="button" class="ph-opt${x.on ? ' on' : ''}${x.cls ? ` ${x.cls}` : ''}" aria-current="${Boolean(x.on)}" data-action="${x.action}" data-id="${esc(x.id)}"><span class="ph-opt-l">${esc(x.label)}</span>${n(x, x.on)}<span class="ph-opt-ck" aria-hidden="true">${x.on ? '✓' : ''}</span></button>`).join('')}
+      ${items.map((x) => `<button type="button" class="ph-opt${x.on ? ' on' : ''}${x.cls ? ` ${x.cls}` : ''}" aria-current="${Boolean(x.on)}" data-action="${x.action}" data-id="${esc(x.id)}"><span class="ph-opt-l">${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${n(x, x.on)}<span class="ph-opt-ck" aria-hidden="true">${x.on ? '✓' : ''}</span></button>`).join('')}
       ${foot.length ? `<div class="ph-sheet-sep"></div>${foot.map((x) => `<button type="button" class="ph-opt ph-foot" data-action="${x.action}" data-id="${esc(x.id)}">${esc(x.label)}</button>`).join('')}` : ''}</div>` : ''}</div>` : '';
   if (titlePick && cur) {
     const sheet = pick.slice(pick.indexOf('</button>') + 9, pick.lastIndexOf('</div>'));

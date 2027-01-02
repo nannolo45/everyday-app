@@ -117,7 +117,7 @@ function gapHtml(x) {
   const opts = [...(has ? [['keep', t('ch_gKeep')]] : []), ...GAPS.map((n) => [String(n), gapWord(n)]), ...(has ? [] : [['me', t('ch_gMe')]])];
   return `<label class="ch-gap"><span>${esc(t('ch_gapL'))}</span><select data-chgap="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 }
-const chainKey = (c) => c.steps.map((x) => x.id).sort()[0];
+export const chainKey = (c) => c.steps.map((x) => x.id).sort()[0];
 const segs = (nd, n) => (n > 12 ? `<div class="ch-prog"><i style="width:${(nd / n) * 100}%"></i></div>` : `<div class="ch-segs" aria-hidden="true">${Array.from({ length:n }, (_, i) => `<i class="${i < nd ? 'on' : ''}"></i>`).join('')}</div>`);
 // the filo closed: what's next, with its tick, and what waits for it
 function miniHtml(x, pre) {
@@ -127,11 +127,12 @@ function miniHtml(x, pre) {
     <button type="button" class="ch-tx" data-action="sc-step" data-id="${esc(x.id)}"><b>${taskIcon(x)}${esc(x.title)}</b><small>${esc(capF(sub))}${s.st === 'bad' ? ' · ⚠' : ''}</small></button></div>`;
 }
 const ownName = (steps) => steps.find((x) => x.filo)?.filo;
-const chainName = (steps) => ownName(steps) || (steps.find((x) => isApptLike(x)) || steps[steps.length - 1]).title;
+export const chainName = (steps) => ownName(steps) || (steps.find((x) => isApptLike(x)) || steps[steps.length - 1]).title;
+export const chainColor = (steps) => catColor(steps[steps.length - 1].category || steps.find((x) => x.category)?.category) || 'var(--accent)';
 function chainHtml(c) {
   const { steps, pre } = c; const last = steps[steps.length - 1];
   const own = ownName(steps); const name = chainName(steps);
-  const color = catColor(last.category || steps.find((x) => x.category)?.category) || 'var(--accent)';
+  const color = chainColor(steps);
   const nd = steps.filter(isDoneT).length;
   const lastB = blockFor(last); const lastId = lastB && !isDoneT(last) ? lastB.id : `task:${last.id}`;
   const bad = steps.some((x) => stepState(x, pre).st === 'bad');

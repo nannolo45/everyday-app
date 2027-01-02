@@ -31,11 +31,14 @@ function gaps() {
   const td = today(); const tm = addDays(td, 1);
   return [...freeStretches(td).map((g) => ({ ...g, date: td })), ...freeStretches(tm).map((g) => ({ ...g, date: tm }))].filter((g) => g.min >= 15);
 }
-export function boxesHtml(entries, { scope, max = 6 } = {}) {
-  const mode = bxMode(scope);
-  const seg = `<div class="bx-seg" role="tablist">${BX_MODES.map((k) => `<button type="button" role="tab" aria-selected="${mode === k}" class="${mode === k ? 'on' : ''}" data-action="bx-mode" data-id="${k}" data-scope="${esc(scope)}">${esc(t(`bx_${k}`))}</button>`).join('')}</div>`;
+// by, groups (v138): Da fare says how to group, in its own button; without them, the switch above the boxes does.
+export function boxesHtml(entries, { scope, max = 6, by = null, groups = [] } = {}) {
+  const mode = by || bxMode(scope);
+  const seg = by ? '' : `<div class="bx-seg" role="tablist">${BX_MODES.map((k) => `<button type="button" role="tab" aria-selected="${mode === k}" class="${mode === k ? 'on' : ''}" data-action="bx-mode" data-id="${k}" data-scope="${esc(scope)}">${esc(t(`bx_${k}`))}</button>`).join('')}</div>`;
   let boxes = ''; let banner = '';
-  if (mode === 'cat') {
+  if (!BX_MODES.includes(mode)) {
+    boxes = groups.map((g) => boxHtml(`${scope}:${mode}:${g.key}`, g.label, g.color, g.list, { max, full: groups.length === 1 })).join('');
+  } else if (mode === 'cat') {
     const order = categories().map((c) => c.id);
     const by = new Map(); for (const e of entries) { const c = e.cat || ''; if (!by.has(c)) by.set(c, []); by.get(c).push(e); }
     const keys = [...by.keys()].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));

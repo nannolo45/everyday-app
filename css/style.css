@@ -3218,3 +3218,14 @@ button.ch-tick { cursor: pointer; } .ch-tick i { width: 21px; height: 21px; box-
 .tr-list { margin-bottom: 14px; } .tr-list li { padding-left: 12px; }
 .fl-list li { display: flex; align-items: center; gap: 8px; } .fl-list .task-main { flex: 1; min-width: 0; } .fl-steps { margin: 4px 0 12px; padding-left: 22px; color: var(--muted); font-size: .9rem; }
 .top { gap: 8px; } .top .sync { min-width: 0; } .top .gear { margin-left: 0; flex: none; }
+
+/* (v138) Da fare: how a view looks ▾ · how it groups ▾ · search · filters, and the strip when it isn't as you kept it */
+.lk-b { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; white-space: nowrap; flex: none; } .lk-b i { font-style: normal; color: var(--accent); } .lk-b .pv-ic { color: var(--accent); }
+.lk-by { flex: 0 1 auto; min-width: 0; } .lk-by span { overflow: hidden; text-overflow: ellipsis; }
+.lk-sp { flex: 1 0 0; }
+.lk-i { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; min-width: 42px; min-height: 42px; padding: 0 10px; } .lk-i svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .lk-i b { font-size: .8rem; } .lk-i.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.lk-q { margin-top: 10px; } .lk-q .search-box { max-width: none; margin: 0; }
+.lk-strip { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin-top: 10px; padding: 8px 14px 0; border-radius: 12px; background: var(--accent-soft); font-size: .88rem; } .lk-strip span { flex-basis: 100%; overflow-wrap: anywhere; } .lk-strip button { min-height: 42px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; } .lk-strip .lk-back { margin-left: auto; font-weight: 600; }
+.ph-opt-l small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; } .ph-opt:has(small) { min-height: 56px; }
+dialog .add-opt .pv-ic { font-size: 1.15rem; color: var(--accent); width: 24px; text-align: center; } dialog .add-opt { min-height: 48px; } dialog .lk-opts { gap: 5px; } dialog .lk-opts .add-opt { padding: 5px 12px; min-height: 44px; }
+body.is-wide .ph-tbar:has(.lk-b) { max-width: 860px; } body.is-wide .lk-sp { display: none; } body.is-wide .ph-tbar:has(.lk-b) .search-box { margin-left: auto; max-width: 340px; } @media (min-width: 900px) { .lk-strip span { flex-basis: auto; } .lk-strip { max-width: 860px; padding-top: 0; } }
