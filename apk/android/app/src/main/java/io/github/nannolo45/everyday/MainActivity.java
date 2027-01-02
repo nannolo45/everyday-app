@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         new WebVersions(this).onStart(apkVersion(this)); // before the web view picks its files
         registerPlugin(UpdaterPlugin.class);
         registerPlugin(PhonePlugin.class);
+        registerPlugin(SharedPlugin.class);
         if (savedInstanceState == null) keepTap(getIntent());
         starting = true;
         super.onCreate(savedInstanceState);

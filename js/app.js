@@ -29,6 +29,7 @@ import { placeById } from './places.js';
 import { applySharedSettings, COLLECTIONS, get, live, load, onChange, remove, RICETTE, saveSettings, seedSharedSettings, serverOn, state, uid, upsert } from './store.js';
 import { isConfigured, isSyncing, removeCalendarData, syncable } from './sync.js';
 import { startLive } from './server.js';
+import { startNeighbours } from './neighbours.js';
 import { gcalTick } from './gcal.js';
 import { applyTravel, ensureLegTasks, LEGS, legTemplate, pruneCache, scheduleTravelRefresh, setLegTask, travelBusy, travelCache, travelCfg, travelTimer } from './travel-plan.js';
 import { setupTrayDrag } from './tray.js';
@@ -64,7 +65,7 @@ import { openTaskTools, taskFilter } from './views/tasks.js';
 import { clearSearch, syncDateText, tidyTime } from './widgets.js';
 import { checkAppUpdate, startAppUpdates } from './appupdate.js';
 import { addWidget, remindByGoogle, setPhoneReminders, startPhone } from './phone.js';
-import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, saveServer, leaveServer, saveAppServer, leaveAppServer, showUpdateBar, wipeLocalData } from './connections.js';
+import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, saveServer, leaveServer, saveAppServer, leaveAppServer, useFound, showUpdateBar, wipeLocalData } from './connections.js';
 
 view.addEventListener('focusout', () => setTimeout(() => {
   if (ui.renderLater && !typing()) { ui.renderLater = false; renderIfSafe(); }
@@ -567,6 +568,7 @@ view.addEventListener('click', (e) => {
     case 'leg-edit': { ensureLegTasks(); const x = legTemplate(btn.dataset.kind); if (x) openTask(x); break; }
     case 'gcal-remove': if (confirm(t('gcalRemoveConfirm'))) { removeCalendarData().then((n) => { toast(t('gcalRemoved', n)); changed(); }).catch(() => { toast(t('err_network')); }); } break;
     case 'srvapp-edit': ui.srvApp = { ...ui.srvApp, [id]: { edit: true } }; render(); break;
+    case 'srvapp-found': useFound(id); break;
     case 'srvapp-cancel': ui.srvApp = { ...ui.srvApp, [id]: null }; render(); break;
     case 'pal-off': if (serverOn('pal')) { leaveAppServer('pal'); break; } saveSettings({ palestraRepo: '', palestraToken: '' }).then(() => { ui.palMsg = ''; render(); }); break;
     case 'ric-off': if (serverOn('ric')) { leaveAppServer('ric'); break; } saveSettings({ ricetteRepo: '', ricetteToken: '' }).then(() => { ui.ricMsg = ''; render(); }); break;
@@ -806,6 +808,7 @@ async function boot() {
   window.addEventListener('offline', () => updateSyncBadge());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runSync(); renderIfSafe(); } else if (state.meta.dirty) runSync(); }); // leaving the app: what's waiting goes now
   startLive(runSync); // (v140) your own server says when another device changed something
+  startNeighbours(); // (v142) Ricette and Palestra on the same phone
   $('#sync').addEventListener('click', runSync);
   handleShortcut();
   runSync();

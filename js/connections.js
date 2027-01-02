@@ -8,6 +8,7 @@ import { cancelScheduledSync, render, runSync } from './shell.js';
 import { adoptServer, COLLECTIONS, forgetServerSide, get, linksOn, live, mergeLists, PAL_SESSIONS, PALESTRA, pendingCount, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, sendEverything, serverOn, SHARDED, shardOf, state, upsert } from './store.js';
 import { cleanUrl, collectionsAt, missingOnServer, readAll, refreshLive, sameData, serverName, tryServer } from './server.js';
 import { githubConfigured, isConfigured, palestraConfigured, pauseSync, readWholeRepo, resumeSync, ricetteConfigured, syncNow, testConnection } from './sync.js';
+import { foundConnection } from './neighbours.js';
 import { updater } from './appupdate.js';
 import { gcalKeys, gcalReady, gcalRunning, gcalSyncNow } from './gcal.js';
 import { remindByApp, remindSettingsHtml } from './phone.js';
@@ -235,6 +236,8 @@ export async function saveAppServer(form) {
     ui.srvApp = { ...ui.srvApp, [id]: done ? { msg: 'srvLater' } : { draft, msg: 'err_srvAppRead' } };
   } finally { if (ui.srvApp[id]) ui.srvApp[id].busy = false; render(); }
 }
+// (v142) On the phone the other app itself says which server it uses: nothing to type.
+export const useFound = (id) => { const f = foundConnection(id); if (f) saveAppServer({ dataset: { id }, url: { value: f.url }, key: { value: f.key } }); };
 export async function leaveAppServer(id) {
   const A = APPS[id];
   cancelScheduledSync();

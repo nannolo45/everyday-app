@@ -50,7 +50,7 @@ Let it pass `/api/live` without buffering or a timeout under 30 seconds.
 Each app has its own data and its own key on the same server:
 `docker exec everyday node /app/now/server/server.mjs user add ricette` (or `palestra`) prints the key, once. Move the app
 itself first, on all its devices; then, in Everyday on each device, **Settings → Advanced → Ricette** (or **Palestra**):
-the same address, and that app's key.
+the same address, and that app's key. On the phone, once those apps have their own part (v142), one tap is enough.
 
 Ricette's photos and books are plain files in `data/ricette-files`. What is deleted or replaced there stays in `.trash` for 30 days.
 The daily copies hold the records only, not these files: include the whole `data` folder in the NAS's own backup.

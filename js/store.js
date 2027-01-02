@@ -451,6 +451,30 @@ export async function adoptServer(id, { url, key, records, cursor, tag, keep = [
   emit('settings');
   for (const c of L.collections) emit(c);
 }
+// (v142) Edits still waiting in another app on the same phone (neighbours.js): here they wait too, under the name they
+// have there, so whichever app reaches the server first brings them and the other's copy counts for nothing.
+export const waitingEdits = (id) => LINKS[id].pending.filter((p) => !p.theirs && !p.moved).map((p) => ({ op: p.op || p.key, c: LINKS[id].there(p.c), id: p.id, before: p.before, after: p.after }));
+export async function takeWaiting(id, offered) {
+  const L = LINKS[id]; const mark = `took:${id}`;
+  const took = new Set((await kvGet(mark)) || []); const here = new Set(L.pending.map((p) => p.op || p.key));
+  const edits = []; const touched = new Set(); const names = [];
+  for (const e of offered) {
+    const c = typeof e?.c === 'string' ? L.here(e.c) : '';
+    if (typeof e?.op !== 'string' || !e.after?.id || e.after.id !== e.id || (e.before && e.before.id !== e.id) || !L.collections.includes(c) || frozen(c)) continue;
+    names.push(e.op);
+    if (took.has(e.op) || here.has(e.op)) continue;
+    const key = newKey(L);
+    setRecord(c, mergeEdit(e.before, e.after, state[c].find((x) => x.id === e.id) || null, null, c).rec);
+    L.seen.set(nameOf(c, e.id), JSON.stringify(state[c].find((x) => x.id === e.id)));
+    const edit = { key, op: e.op, theirs: true, c, id: e.id, before: e.before || null, after: e.after };
+    L.pending.push(edit); edits.push(edit); touched.add(c);
+  }
+  if (!edits.length && names.length === took.size) return 0;
+  if (edits.length) state.meta.dirty = true;
+  await kvAll((s) => { for (const c of touched) putWhole(s, L, c); for (const p of edits) s.put(p, p.key); s.put(names, mark); if (edits.length) s.put(state.meta, 'meta'); });
+  for (const c of touched) emit(c);
+  return edits.length;
+}
 // Changes to records of a link that carry their own name for the server (`op`), so the same one made twice, by two
 // tabs, counts once. `meta` is saved in the same step.
 export async function queueNamed(edits, meta = {}) {

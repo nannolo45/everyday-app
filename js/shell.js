@@ -7,6 +7,7 @@ import { ensureAllSeries, migrateBlocksToEvents } from './model.js';
 import { isDate, nowMinutes, setClock12, today } from './plan.js';
 import { isDragging } from './sortable.js';
 import { applySharedSettings, linksOn, live, seedSharedSettings, state } from './store.js';
+import { readNeighbours, tellNeighbours } from './neighbours.js';
 import { isSyncing, ricetteConfigured, syncable, syncNow } from './sync.js';
 import { setUserFoods } from './foods.js';
 import { scheduleTravelRefresh } from './travel-plan.js';
@@ -42,7 +43,8 @@ export function changed() {
 
 export async function runSync() {
   syncTimer = null;
-  if (!syncable()) { updateSyncBadge(); return; }
+  const news = await readNeighbours(); tellNeighbours(); // (v142) Ricette and Palestra on this same phone
+  if (!syncable()) { updateSyncBadge(); if (news) renderIfSafe(); return; }
   updateSyncBadge(true);
   await syncNow();
   // Settings: what other devices changed comes in; settings from before they were shared go up once.

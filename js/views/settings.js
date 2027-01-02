@@ -24,6 +24,7 @@ import { updater } from '../appupdate.js';
 import { phone, phoneSettingsHtml, remindByApp } from '../phone.js';
 import { gcalSection, ghConnected, homeName, syncProblemText } from '../connections.js';
 import { serverName } from '../server.js';
+import { foundConnection } from '../neighbours.js';
 import { classic } from './impegni.js';
 import { trashList, trashPageHtml } from '../trash.js';
 
@@ -161,6 +162,7 @@ export function settingsHtml(s, msg) {
   const srvAppMsg = (id) => { const m = ui.srvApp?.[id]?.msg; return m ? `<p class="conn ${/^err_|OffWait/.test(m) ? 'bad' : 'good'}" role="status">${esc(t(m))}</p>` : ''; };
   const srvAppForm = (id, app, url) => { const u = ui.srvApp?.[id] || {}; return `
   <form class="form srv-app" data-id="${id}">
+    ${!url && foundConnection(id) ? `<p class="hint">${esc(t('srvFound', app, foundConnection(id).name))}</p><div class="button-row"><button class="btn primary" type="button" data-action="srvapp-found" data-id="${id}" ${u.busy ? 'disabled' : ''}>${esc(t('srvFoundUse'))}</button></div>` : ''}
     <label>${esc(t('srvUrl'))}<input name="url" type="text" inputmode="url" value="${esc(u.draft?.url || url || s.serverUrl || srvOwn)}" placeholder="https://everyday.example.org" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>${esc(t('srvKey'))}<input name="key" type="password" value="${esc(u.draft?.key || '')}" placeholder="${esc(url ? t('tokenSaved') : '')}" autocomplete="off"><small>${esc(t('srvAppKeyHint', app))}</small></label>
     ${srvAppMsg(id)}
