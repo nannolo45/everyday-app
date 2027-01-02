@@ -5,9 +5,9 @@ import { detectLang, getLang, setLang, t } from './i18n.js';
 import { setDecimalSeparator } from './parse.js';
 import { today } from './plan.js';
 import { cancelScheduledSync, render, runSync } from './shell.js';
-import { COLLECTIONS, forgetServerSide, get, live, mergeLists, pendingCount, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, sendEverything, serverOn, SHARDED, shardOf, state, upsert } from './store.js';
-import { cleanUrl, missingOnServer, refreshLive, serverName, tryServer } from './server.js';
-import { githubConfigured, isConfigured, pauseSync, readWholeRepo, resumeSync, syncNow, testConnection } from './sync.js';
+import { adoptServer, COLLECTIONS, forgetServerSide, get, linksOn, live, mergeLists, PAL_SESSIONS, PALESTRA, pendingCount, remove, replaceCollection, resetSharedSettings, RICETTE, saveMeta, saveSettings, sendEverything, serverOn, SHARDED, shardOf, state, upsert } from './store.js';
+import { cleanUrl, collectionsAt, missingOnServer, readAll, refreshLive, sameData, serverName, tryServer } from './server.js';
+import { githubConfigured, isConfigured, palestraConfigured, pauseSync, readWholeRepo, resumeSync, ricetteConfigured, syncNow, testConnection } from './sync.js';
 import { updater } from './appupdate.js';
 import { gcalKeys, gcalReady, gcalRunning, gcalSyncNow } from './gcal.js';
 import { remindByApp, remindSettingsHtml } from './phone.js';
@@ -72,7 +72,7 @@ export function ghConnected() { return serverOn() || (isConfigured() && (state.m
 export const homeName = () => (serverOn() ? serverName() : `${state.settings.owner}/${state.settings.repo}`);
 export function syncProblemText() {
   const e = state.meta.lastError; if (!e || e === 'network') return '';
-  return `${serverOn() && state.meta.lastErrorOutside ? `${t('srvOutside')} ` : ''}${t(`err_${e}`)}`;
+  return `${state.meta.lastErrorOutside ? `${t('srvOutside')} ` : ''}${t(`err_${e}`)}`;
 }
 
 // Everything this device holds, gone (the repos are untouched): for handing a device to someone
@@ -82,8 +82,8 @@ export async function wipeLocalData() {
   cancelScheduledSync();
   await pauseSync();
   try {
-    for (const c of [...COLLECTIONS, ...Object.keys(RICETTE)]) await replaceCollection(c, []);
-    if (serverOn()) await forgetServerSide();
+    for (const c of [...COLLECTIONS, ...Object.keys(RICETTE), ...Object.keys(PALESTRA), PAL_SESSIONS]) await replaceCollection(c, []);
+    for (const id of linksOn()) await forgetServerSide(id);
     await resetSharedSettings();
     await saveSettings({ travelCache: {} });
     await saveMeta({ dirty: false, dirtyShards: {}, syncedShards: {}, lastSync: null, lastError: null, ricetteSynced: null });
@@ -141,6 +141,7 @@ export async function saveServer(form) {
   try {
     const res = await tryServer({ url, key });
     if (!res.ok) { say(`err_${res.error}`); return; }
+    if ((await collectionsAt({ url, key })).some((c) => c === 'recipes' || c === 'routines')) { say('err_srvOther'); return; } // Ricette's key, or Palestra's
     if (again) await saveSettings({ serverKey: key }); // same server, a new key: nothing to move
     else {
       const fromGithub = !serverOn() && githubConfigured();
@@ -175,7 +176,7 @@ export async function saveServer(form) {
 export async function leaveServer() {
   cancelScheduledSync();
   const r = await syncNow();
-  if (pendingCount() || !(r.ok || state.meta.lastErrorOutside)) { toast(t('srvOffWait'), 6000); return; }
+  if (pendingCount('home') || !(r.ok || state.meta.lastErrorOutside)) { toast(t('srvOffWait'), 6000); return; }
   await pauseSync();
   try {
     await saveSettings({ serverUrl: '', serverKey: '' });
@@ -187,6 +188,70 @@ export async function leaveServer() {
   } finally { resumeSync(); }
   tabs?.postMessage('moved');
   ui.srvMsg = ''; refreshLive(); render(); runSync();
+}
+
+// ---------- (v141) Ricette and Palestra on the server ----------
+// Each has data and a key of its own there, and its own app brings it over first: here Everyday only starts reading and
+// writing it there instead of on GitHub, in one step, after having read all of it. `ric` or `pal`.
+const APPS = {
+  ric: { has: 'recipes', on: ricetteConfigured, repo: 'ricetteRepo', token: 'ricetteToken', url: 'ricetteUrl', key: 'ricetteKey', keep: ['r_prefs', 'r_pantry', 'r_shopping', 'r_shops'] },
+  pal: { has: 'routines', on: palestraConfigured, repo: 'palestraRepo', token: 'palestraToken', url: 'palestraUrl', key: 'palestraKey', keep: ['p_prefs'] },
+};
+export async function saveAppServer(form) {
+  const id = form.dataset.id; const A = APPS[id]; const mine = ui.srvApp?.[id] || {};
+  const url = cleanUrl(form.url.value); const key = form.key.value.trim() || state.settings[A.key] || '';
+  const set = (x) => { ui.srvApp = { ...ui.srvApp, [id]: { ...ui.srvApp?.[id], ...x } }; render(); };
+  if (mine.busy) return;
+  const draft = { url: form.url.value, key: form.key.value };
+  if (!url || !key) { set({ draft, msg: 'err_srvMissing' }); return; }
+  set({ draft, busy: true, msg: 'srvTrying' });
+  const to = { url, key }; let done = false;
+  try {
+    const res = await tryServer(to);
+    if (!res.ok) { set({ msg: `err_${res.error}` }); return; }
+    if (!res.blobs) { set({ msg: 'err_srvOld' }); return; }
+    if (!(await collectionsAt(to)).includes(A.has)) { set({ msg: `err_srvNo_${id}` }); return; }
+    if (serverOn(id) && await sameData(to, id)) await saveSettings({ [A.url]: url, [A.key]: key }); // the same data: a new key, or address
+    else {
+      if (pendingCount(id)) { set({ msg: 'srvOffWait' }); return; }
+      const fromGithub = A.on() && !serverOn(id);
+      cancelScheduledSync();
+      if (fromGithub) { const r = await syncNow(); if (!r.ok) { set({ msg: 'err_srvGithubFirst' }); return; } }
+      await pauseSync();
+      try {
+        const all = await readAll(to);
+        await adoptServer(id, { ...to, ...all, keep: fromGithub ? A.keep : [], settings: { [A.repo]: '', [A.token]: '' } });
+      } finally { resumeSync(); }
+    }
+    done = true;
+    tabs?.postMessage('moved');
+    refreshLive();
+    await runSync();
+    if (id === 'ric' && moveOwnShopping()) await runSync();
+    ui.srvApp = { ...ui.srvApp, [id]: { msg: pendingCount(id) ? 'srvLater' : 'srvAppDone' } };
+    toast(t('connected'));
+  } catch (e) {
+    console.error(e);
+    ui.srvApp = { ...ui.srvApp, [id]: done ? { msg: 'srvLater' } : { draft, msg: 'err_srvAppRead' } };
+  } finally { if (ui.srvApp[id]) ui.srvApp[id].busy = false; render(); }
+}
+export async function leaveAppServer(id) {
+  const A = APPS[id];
+  cancelScheduledSync();
+  await syncNow();
+  if (pendingCount(id) || (id === 'ric' && state.meta.cookedQueue?.length)) { toast(t('srvOffWait'), 6000); return; }
+  await pauseSync();
+  try { await saveSettings({ [A.url]: '', [A.key]: '' }); await forgetServerSide(id); } finally { resumeSync(); }
+  tabs?.postMessage('moved');
+  ui.srvApp = { ...ui.srvApp, [id]: null }; refreshLive(); render(); runSync();
+}
+// Items added to Everyday's own list before connecting Ricette move to Ricette's list.
+function moveOwnShopping() {
+  const own = live('shopping'); const shops = live('shops');
+  for (const it of own) upsert('r_shopping', { ...it }, { silent: true });
+  for (const it of own) remove('shopping', it.id);
+  for (const sh of shops) { upsert('r_shops', { ...sh }, { silent: true }); remove('shops', sh.id); }
+  return own.length + shops.length > 0;
 }
 
 // (v95) The repository a Ricette / Palestra form names: «repo», «owner/repo», or the owner typed under
@@ -209,12 +274,7 @@ export async function saveRicette(form) {
   if (res.ok) {
     await saveSettings({ ricetteRepo: repo, ricetteToken: token });
     await runSync();
-    // Items added to Everyday's own list before connecting move to Ricette's list.
-    const own = live('shopping');
-    for (const it of own) upsert('r_shopping', { ...it }, { silent: true });
-    for (const it of own) remove('shopping', it.id);
-    for (const sh of live('shops')) { upsert('r_shops', { ...sh }, { silent: true }); remove('shops', sh.id); }
-    if (own.length) await runSync();
+    if (moveOwnShopping()) await runSync();
     if (state.meta.lastError) ui.ricMsg = `err_${state.meta.lastError}`;
   }
   render();

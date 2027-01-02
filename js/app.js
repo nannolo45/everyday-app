@@ -26,8 +26,8 @@ import { openPlus } from './plus.js';
 import { addGhosts, assignDrop, autoHoursFor, fixConflict, placeGhosts, planEventTasks, planGroceryTrips, spreadDays, trayTasks, undoReflow, warnConflicts } from './planning.js';
 import { changed, currentDate, positionNow, released, render, renderIfSafe, renderShell, runSync, scheduleSync, scrollToGhost, syncScheduled, typing, updateSyncBadge } from './shell.js';
 import { placeById } from './places.js';
-import { applySharedSettings, COLLECTIONS, get, live, load, onChange, remove, RICETTE, saveSettings, seedSharedSettings, state, uid, upsert } from './store.js';
-import { isConfigured, isSyncing, removeCalendarData } from './sync.js';
+import { applySharedSettings, COLLECTIONS, get, live, load, onChange, remove, RICETTE, saveSettings, seedSharedSettings, serverOn, state, uid, upsert } from './store.js';
+import { isConfigured, isSyncing, removeCalendarData, syncable } from './sync.js';
 import { startLive } from './server.js';
 import { gcalTick } from './gcal.js';
 import { applyTravel, ensureLegTasks, LEGS, legTemplate, pruneCache, scheduleTravelRefresh, setLegTask, travelBusy, travelCache, travelCfg, travelTimer } from './travel-plan.js';
@@ -64,7 +64,7 @@ import { openTaskTools, taskFilter } from './views/tasks.js';
 import { clearSearch, syncDateText, tidyTime } from './widgets.js';
 import { checkAppUpdate, startAppUpdates } from './appupdate.js';
 import { addWidget, remindByGoogle, setPhoneReminders, startPhone } from './phone.js';
-import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, saveServer, leaveServer, showUpdateBar, wipeLocalData } from './connections.js';
+import { applyLang, exportData, gcalNow, saveGcalKeys, handleShortcut, saveGithub, saveRicette, savePalestra, saveServer, leaveServer, saveAppServer, leaveAppServer, showUpdateBar, wipeLocalData } from './connections.js';
 
 view.addEventListener('focusout', () => setTimeout(() => {
   if (ui.renderLater && !typing()) { ui.renderLater = false; renderIfSafe(); }
@@ -136,6 +136,7 @@ view.addEventListener('submit', (e) => {
     changed();
     $('#shop-add-input')?.focus();
   } else if (form.id === 'srv-form') saveServer(form);
+  else if (form.classList.contains('srv-app')) saveAppServer(form);
   else if (form.id === 'gh-form') saveGithub(form);
   else if (form.id === 'ric-form') saveRicette(form);
   else if (form.id === 'pal-form') savePalestra(form);
@@ -565,8 +566,10 @@ view.addEventListener('click', (e) => {
     case 'gcal-keys-save': saveGcalKeys(); break;
     case 'leg-edit': { ensureLegTasks(); const x = legTemplate(btn.dataset.kind); if (x) openTask(x); break; }
     case 'gcal-remove': if (confirm(t('gcalRemoveConfirm'))) { removeCalendarData().then((n) => { toast(t('gcalRemoved', n)); changed(); }).catch(() => { toast(t('err_network')); }); } break;
-    case 'pal-off': saveSettings({ palestraRepo: '', palestraToken: '' }).then(() => { ui.palMsg = ''; render(); }); break;
-    case 'ric-off': saveSettings({ ricetteRepo: '', ricetteToken: '' }).then(() => { ui.ricMsg = ''; render(); }); break;
+    case 'srvapp-edit': ui.srvApp = { ...ui.srvApp, [id]: { edit: true } }; render(); break;
+    case 'srvapp-cancel': ui.srvApp = { ...ui.srvApp, [id]: null }; render(); break;
+    case 'pal-off': if (serverOn('pal')) { leaveAppServer('pal'); break; } saveSettings({ palestraRepo: '', palestraToken: '' }).then(() => { ui.palMsg = ''; render(); }); break;
+    case 'ric-off': if (serverOn('ric')) { leaveAppServer('ric'); break; } saveSettings({ ricetteRepo: '', ricetteToken: '' }).then(() => { ui.ricMsg = ''; render(); }); break;
     case 'export': exportData(); break;
     case 'app-update': checkAppUpdate(true); break;
     default: break;
@@ -757,7 +760,7 @@ setupTrayDrag({
 window.__everyday = {
   busy: () => [
     ...(ui.renderQueued ? ['render'] : []),
-    ...(isSyncing() || (syncScheduled() && isConfigured()) ? ['sync'] : []),
+    ...(isSyncing() || (syncScheduled() && syncable()) ? ['sync'] : []),
     ...(travelBusy || travelTimer ? ['travel'] : []),
   ],
 };

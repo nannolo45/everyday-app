@@ -1,7 +1,7 @@
 # Everyday on your own server
 
 One small program (Node, no dependencies) that keeps your data in a SQLite file, syncs your devices and serves the web
-app. It replaces the GitHub repository `everyday-data`. Ricette's and Palestra's data stay where they are.
+app. It replaces the GitHub repository `everyday-data`. Ricette and Palestra can keep their data here too, see below.
 
 ## On a NAS with Docker, through Tailscale
 
@@ -44,6 +44,16 @@ Let it pass `/api/live` without buffering or a timeout under 30 seconds.
   `data/me.db`, delete `data/me.db-wal` and `data/me.db-shm`, start. Devices notice and send what the copy doesn't have.
   Those copies are on the same disks: include the folder in the NAS's own backup to another place.
 - While the phone app is closed nothing is sent: what was waiting goes when you open it again.
+
+## Ricette and Palestra (v141)
+
+Each app has its own data and its own key on the same server:
+`docker exec everyday node /app/now/server/server.mjs user add ricette` (or `palestra`) prints the key, once. Move the app
+itself first, on all its devices; then, in Everyday on each device, **Settings → Advanced → Ricette** (or **Palestra**):
+the same address, and that app's key.
+
+Ricette's photos and books are plain files in `data/ricette-files`. What is deleted or replaced there stays in `.trash` for 30 days.
+The daily copies hold the records only, not these files: include the whole `data` folder in the NAS's own backup.
 
 **More people:** `docker exec everyday node /app/now/server/server.mjs user add anna` gives Anna a key and a separate set of data.
 

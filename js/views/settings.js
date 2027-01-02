@@ -23,6 +23,7 @@ import { TIME24 } from '../widgets.js';
 import { updater } from '../appupdate.js';
 import { phone, phoneSettingsHtml, remindByApp } from '../phone.js';
 import { gcalSection, ghConnected, homeName, syncProblemText } from '../connections.js';
+import { serverName } from '../server.js';
 import { classic } from './impegni.js';
 import { trashList, trashPageHtml } from '../trash.js';
 
@@ -113,7 +114,7 @@ export function settingsHtml(s, msg) {
   const server = serverOn() && !ui.editServer ? `
   <div class="conn-card">
     <div class="conn-main"><span class="ok-dot ${syncProblemText() ? 'bad' : ''}"></span><div><b>${esc(homeName())}</b>
-      <small>${esc(t('lastSync'))}: ${state.meta.lastSync ? esc(new Date(state.meta.lastSync).toLocaleString(getLang())) : esc(t('never'))}${pendingCount() ? ` · ${esc(t('srvWaiting', pendingCount()))}` : ''}</small></div></div>
+      <small>${esc(t('lastSync'))}: ${state.meta.lastSync ? esc(new Date(state.meta.lastSync).toLocaleString(getLang())) : esc(t('never'))}${pendingCount('home') ? ` · ${esc(t('srvWaiting', pendingCount('home')))}` : ''}</small></div></div>
     ${syncProblemText() ? `<p class="conn bad">${esc(syncProblemText())}</p>` : ''}${srvMsg}
     <div class="button-row">
       <button class="btn small" type="button" data-action="sync-now">${esc(t('syncNow'))}</button>
@@ -136,7 +137,7 @@ export function settingsHtml(s, msg) {
   <div class="conn-card">
     <div class="conn-main"><span class="ok-dot"></span><div><b>${esc(s.owner)}/${esc(s.repo)}</b>
       <small>${esc(t('branch'))}: ${esc(s.branch || 'main')} · ${esc(t('lastSync'))}: ${state.meta.lastSync ? esc(new Date(state.meta.lastSync).toLocaleString(getLang())) : esc(t('never'))}</small></div></div>
-    ${state.meta.lastError && state.meta.lastError !== 'network' ? `<p class="conn bad">${esc(t(`err_${state.meta.lastError}`))}</p>` : ''}
+    ${syncProblemText() ? `<p class="conn bad">${esc(syncProblemText())}</p>` : ''}
     <div class="button-row">
       <button class="btn small" type="button" data-action="sync-now">${esc(t('syncNow'))}</button>
       <button class="btn small ghost" type="button" data-action="gh-edit">${esc(t('changeConn'))}</button>
@@ -156,29 +157,47 @@ export function settingsHtml(s, msg) {
       ${ui.editGithub ? `<button class="btn" type="button" data-action="gh-cancel">${esc(t('cancel'))}</button>` : ''}
     </div>
   </form>`;
-  const ricette = ricetteConfigured() ? `
+  // (v141) Ricette's or Palestra's data on the server: a connection of its own, in place of that app's repository.
+  const srvAppMsg = (id) => { const m = ui.srvApp?.[id]?.msg; return m ? `<p class="conn ${/^err_|OffWait/.test(m) ? 'bad' : 'good'}" role="status">${esc(t(m))}</p>` : ''; };
+  const srvAppForm = (id, app, url) => { const u = ui.srvApp?.[id] || {}; return `
+  <form class="form srv-app" data-id="${id}">
+    <label>${esc(t('srvUrl'))}<input name="url" type="text" inputmode="url" value="${esc(u.draft?.url || url || s.serverUrl || srvOwn)}" placeholder="https://everyday.example.org" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>${esc(t('srvKey'))}<input name="key" type="password" value="${esc(u.draft?.key || '')}" placeholder="${esc(url ? t('tokenSaved') : '')}" autocomplete="off"><small>${esc(t('srvAppKeyHint', app))}</small></label>
+    ${srvAppMsg(id)}
+    <div class="button-row"><button class="btn primary" ${u.busy ? 'disabled' : ''}>${esc(t('connect'))}</button>${u.edit ? `<button class="btn" type="button" data-action="srvapp-cancel" data-id="${id}">${esc(t('cancel'))}</button>` : ''}</div>
+    <small class="why">${esc(t('srvAppWhy', app))}</small>
+  </form>`; };
+  // How the card of a connected app names where it reads from, and how to change it.
+  const srvAppName = (id) => `<b>${esc(serverName(id))}</b>${pendingCount(id) ? ` <small>· ${esc(t('srvWaiting', pendingCount(id)))}</small>` : ''}`;
+  const srvAppEdit = (id) => (serverOn(id) ? `<button class="btn small ghost" type="button" data-action="srvapp-edit" data-id="${id}">${esc(t('changeConn'))}</button>` : '');
+  const srvAppMove = (id, app) => (serverOn(id) ? '' : `<details class="steps-box" ${ui.srvApp?.[id] ? 'open' : ''}><summary>${esc(t('srvAppMove'))}</summary>${srvAppForm(id, app, '')}</details>`);
+  const srvAppNew = (id, app, github) => `<div class="field-label">${esc(t('srvTitle'))}</div>${srvAppForm(id, app, s[id === 'ric' ? 'ricetteUrl' : 'palestraUrl'])}${serverOn(id) ? '' : `<div class="field-label">GitHub</div>${github}`}`;
+  const ricette = ricetteConfigured() && !ui.srvApp?.ric?.edit ? `
   <div class="conn-card">
-    <div class="conn-main"><span class="ok-dot"></span><div><b>${esc(repoLabel(s.ricetteRepo))}</b>${s.ricetteToken ? ` <small class="ext-tok">· ${esc(t('extSepToken'))}</small>` : ''}
-      ${repoTarget(s.ricetteRepo).owner !== String(s.owner || '').trim() ? `<small>${esc(t('extShared', repoTarget(s.ricetteRepo).owner))}</small>` : ''}<small>${esc(t('ricetteStatus', live('r_recipes').length, live('r_pantry').length, live('r_shopping').filter((x) => !x.checked).length))}</small>${contractTooNew() ? `<p class="sl-frozen" role="alert">⚠ ${esc(t('sl_contract'))}</p>` : ''}</div></div>
+    <div class="conn-main"><span class="ok-dot"></span><div>${serverOn('ric') ? srvAppName('ric') : `<b>${esc(repoLabel(s.ricetteRepo))}</b>`}${s.ricetteToken ? ` <small class="ext-tok">· ${esc(t('extSepToken'))}</small>` : ''}
+      ${!serverOn('ric') && repoTarget(s.ricetteRepo).owner !== String(s.owner || '').trim() ? `<small>${esc(t('extShared', repoTarget(s.ricetteRepo).owner))}</small>` : ''}<small>${esc(t('ricetteStatus', live('r_recipes').length, live('r_pantry').length, live('r_shopping').filter((x) => !x.checked).length))}</small>${contractTooNew() ? `<p class="sl-frozen" role="alert">⚠ ${esc(t('sl_contract'))}</p>` : ''}</div></div>
     ${ui.ricMsg && ui.ricMsg !== 'connected' ? `<p class="conn bad">${esc(t(ui.ricMsg))}</p>` : ''}
     <label class="opt low-pref">${esc(t('lowPrefL'))}<select data-action="low-pref" ${contractTooNew() ? 'disabled' : ''}>${LOW_MODES.map((m) => `<option value="${m}" ${m === lowPref() ? 'selected' : ''}>${esc(t(`lowPref_${m}`))}</option>`).join('')}</select><small>${esc(t('lowPrefWhy'))}</small></label>
-    <div class="button-row"><button class="btn small ghost" type="button" data-action="ric-off">${esc(t('disconnect'))}</button></div>
-  </div>` : `
+    ${serverOn('ric') ? srvAppMsg('ric') : ''}
+    <div class="button-row">${srvAppEdit('ric')}<button class="btn small ghost" type="button" data-action="ric-off">${esc(t('disconnect'))}</button></div>
+    ${srvAppMove('ric', 'Ricette')}
+  </div>` : srvAppNew('ric', 'Ricette', `
   <form class="form" id="ric-form">
     <label>${esc(t('ricetteRepo'))}<input name="ricetteRepo" value="${esc(s.ricetteRepo || 'ricette-data')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${isConfigured() ? '' : 'disabled'}>
       <small>${esc(isConfigured() ? t('ricetteRepoHint') : t('ricetteNeedsSync'))}</small></label>
     ${extFields('ricetteRepo', 'ricetteToken')}
     ${ui.ricMsg ? `<p class="conn ${ui.ricMsg === 'connected' ? 'good' : 'bad'}">${esc(t(ui.ricMsg))}</p>` : ''}
     <div class="button-row"><button class="btn primary" ${isConfigured() ? '' : 'disabled'}>${esc(t('connect'))}</button></div>
-  </form>`;
+  </form>`);
   const nPal = live('tasks').filter((x) => isPalestra(x) && !x.archived).length; const lastS = lastSessionAt();
-  const palestra = palestraConfigured() ? `
+  const palestra = palestraConfigured() && !ui.srvApp?.pal?.edit ? `
   <div class="conn-card">
-    <div class="conn-main"><span class="ok-dot"></span><div><b>${esc(repoLabel(s.palestraRepo))}</b>${s.palestraToken ? ` <small class="ext-tok">· ${esc(t('extSepToken'))}</small>` : ''}
+    <div class="conn-main"><span class="ok-dot"></span><div>${serverOn('pal') ? srvAppName('pal') : `<b>${esc(repoLabel(s.palestraRepo))}</b>`}${s.palestraToken ? ` <small class="ext-tok">· ${esc(t('extSepToken'))}</small>` : ''}
       <small>${esc(t('palStatus', nPal, lastS ? relDay(dateStr(new Date(lastS))) : ''))}</small>${palestraTooNew() ? `<p class="sl-frozen" role="alert">⚠ ${esc(t('palContract'))}</p>` : ''}</div></div>
     ${ui.palMsg && ui.palMsg !== 'connected' ? `<p class="conn bad">${esc(t(ui.palMsg))}</p>` : ''}
-    <div class="button-row"><a class="btn small" href="${esc(PALESTRA_APP)}" target="_blank" rel="noopener">${esc(t('palOpen'))} ↗</a><button class="btn small ghost" type="button" data-action="pal-off">${esc(t('disconnect'))}</button></div>
-  </div>` : `
+    <div class="button-row"><a class="btn small" href="${esc(PALESTRA_APP)}" target="_blank" rel="noopener">${esc(t('palOpen'))} ↗</a>${srvAppEdit('pal')}<button class="btn small ghost" type="button" data-action="pal-off">${esc(t('disconnect'))}</button></div>
+    ${serverOn('pal') ? srvAppMsg('pal') : ''}${srvAppMove('pal', 'Palestra')}
+  </div>` : srvAppNew('pal', 'Palestra', `
   <form class="form" id="pal-form">
     <p class="hint">${esc(t('palWhy'))}</p>
     <label>${esc(t('palRepo'))}<input name="palestraRepo" value="${esc(s.palestraRepo || 'palestra-data')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${isConfigured() ? '' : 'disabled'}>
@@ -186,7 +205,7 @@ export function settingsHtml(s, msg) {
     ${extFields('palestraRepo', 'palestraToken')}
     ${ui.palMsg ? `<p class="conn ${ui.palMsg === 'connected' ? 'good' : 'bad'}">${esc(t(ui.palMsg))}</p>` : ''}
     <div class="button-row"><button class="btn primary" ${isConfigured() ? '' : 'disabled'}>${esc(t('connect'))}</button></div>
-  </form>`;
+  </form>`);
   const connections = `
   <h4>${esc(t('sync'))}</h4>${github}
   <h4>${esc(t('ricette'))}</h4>${ricette}
@@ -288,7 +307,7 @@ export function settingsHtml(s, msg) {
   const conn = (on, label) => (on ? label : t('notConnected'));
   const advPages = {
     sync: { icon: '🔄', title: t('sync'), sub: conn(ghConnected(), homeName()), body: `${why('connectionsWhy')}<div class="field-label">${esc(t('srvTitle'))}</div>${server}${serverOn() ? '' : `<div class="field-label">GitHub</div>${github}`}` },
-    ric: { icon: '🍲', title: t('ricette'), sub: conn(ricetteConfigured(), repoLabel(s.ricetteRepo)), body: ricette },
+    ric: { icon: '🍲', title: t('ricette'), sub: conn(ricetteConfigured(), serverOn('ric') ? serverName('ric') : repoLabel(s.ricetteRepo)), body: ricette },
     pal: { icon: '🏋', title: t('palestra'), sub: conn(palestraConfigured(), t('palStatus', nPal, '')), body: palestra },
     gcal: { icon: '📆', title: t('gcal'), sub: t('gcalRowSub'), body: gcalSection() },
     tasks: { icon: '☑', title: t('advTasks'), sub: t('advTasksSub'), body: tasksPage },

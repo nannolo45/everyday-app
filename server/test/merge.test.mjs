@@ -41,3 +41,17 @@ test('deleted here, changed there: the newest', () => {
   assert.equal(mergeEdit(base, gone, ed({ title: 'T' }, 15)).rec.deleted, true);
   assert.equal(mergeEdit(gone, ed({}, 40), gone).rec.title, 'Dentist'); // brought back
 });
+test('rules of one collection: step photos follow the steps, a preference and an amount are one value', () => {
+  const b = { id: 'x', updatedAt: 1, steps: ['a', 'b'], stepPhotos: [['1'], ['2']], title: 'T' };
+  const mine = { ...b, steps: ['a!', 'b'], updatedAt: 2 }; const theirs = { ...b, steps: ['a?', 'z', 'b'], stepPhotos: [['1'], [], ['2']], title: 'U', updatedAt: 3 };
+  for (const c of ['recipes', 'r_recipes']) {
+    const { rec } = mergeEdit(b, mine, theirs, null, c);
+    assert.deepEqual([rec.steps, rec.stepPhotos, rec.title], [theirs.steps, theirs.stepPhotos, 'U']);
+  }
+  assert.equal(mergeEdit(b, mine, theirs, null, 'tasks').rec.steps.length, 4); // not for the others
+  const p = (value, updatedAt) => ({ id: 'activePlan', value, updatedAt });
+  assert.deepEqual(mergeEdit(p({ id: 'A', start: '1' }, 1), p({ id: 'B', start: '1' }, 2), p({ id: 'A', start: '5' }, 3), null, 'p_prefs').rec.value, { id: 'A', start: '5' });
+  const q = (qty, unit, updatedAt) => ({ id: 'flour', qty, unit, updatedAt });
+  const { rec } = mergeEdit(q(1, 'kg', 1), q(500, 'g', 3), q(2, 'kg', 2), null, 'pantry');
+  assert.deepEqual([rec.qty, rec.unit], [500, 'g']);
+});

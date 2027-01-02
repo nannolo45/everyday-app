@@ -1,7 +1,8 @@
 // server.js (v140): your own server (server/ in this repository) in place of the GitHub repository.
 // The edits waiting on this device go up, what the other devices changed comes down, in one request; an open line
 // (`live`) says when something changed elsewhere, so it shows here within a second or so.
-import { nextEdits, pendingCount, sendEverything, serverOn, serverPosition, state, takeFromServer } from './store.js';
+// (v141) Ricette's and Palestra's data can be there too: `id` is which link (store.js): home, ric or pal.
+import { linksOn, linkTo, nameThere, nextEdits, pendingCount, sendEverything, serverPosition, state, takeFromServer } from './store.js';
 
 export class SyncError extends Error {
   constructor(code, status) { super(code); this.code = code; this.status = status; }
@@ -13,10 +14,10 @@ export function cleanUrl(text) {
   if (!s) return null;
   try { const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); return `${u.origin}${u.pathname.replace(/\/+$/, '')}`; } catch { return null; }
 }
-export const serverName = () => { try { const u = new URL(state.settings.serverUrl); return u.host + (u.pathname === '/' ? '' : u.pathname); } catch { return ''; } };
+export const serverName = (id = 'home') => { try { const u = new URL(linkTo(id).url); return u.host + (u.pathname === '/' ? '' : u.pathname); } catch { return ''; } };
 
 async function call(method, path, body, to = null) {
-  const { url, key } = to || { url: state.settings.serverUrl, key: state.settings.serverKey };
+  const { url, key } = to || linkTo('home');
   const res = await fetch(`${url}/api/${path}`, {
     method, cache: 'no-store', signal: AbortSignal.timeout?.(45_000),
     headers: { Authorization: `Bearer ${key}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -34,26 +35,55 @@ export async function tryServer(to) {
   if (location.protocol === 'https:' && to.url.startsWith('http:') && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(to.url)) return { error: 'srvHttps' };
   try {
     const { json } = await call('GET', 'me', null, to);
-    return typeof json.rev === 'number' ? { ok: true, rev: json.rev } : { error: 'srvNot' };
+    return typeof json.rev === 'number' ? { ok: true, rev: json.rev, blobs: Boolean(json.blobs) } : { error: 'srvNot' };
   } catch (e) { return { error: e.code === 'srvKey' ? 'srvKey' : e.code ? 'srvNot' : 'srvReach' }; }
 }
 
 const device = () => `${window.Capacitor?.isNativePlatform?.() ? 'app' : 'browser'} ${/Android|iPhone|iPad|Windows|Mac|Linux/.exec(navigator.userAgent)?.[0] || ''}`.trim();
 
 // `check` throws when this sync is no longer wanted (the device is being emptied, or moved elsewhere).
-export async function syncWithServer(check) {
+export async function syncWithServer(check, id = 'home') {
   let resets = 0;
+  // Another app's data: first read, then write, in case it has just become too new for this Everyday.
+  let look = id !== 'home' && pendingCount(id) > 0;
   for (;;) {
-    const edits = await nextEdits();
-    const ops = edits.map((p) => ({ op: p.key, c: p.c, id: p.id, before: p.before, after: p.after, ...(p.moved ? { moved: true } : {}) }));
-    const { json } = await call('POST', 'sync', { device: device(), ...serverPosition(), ops });
+    const edits = look ? [] : await nextEdits(id);
+    const ops = edits.map((p) => ({ op: p.op || p.key, c: nameThere(id, p.c), id: p.id, before: p.before, after: p.after, ...(p.moved ? { moved: true } : {}) }));
+    const { json } = await call('POST', 'sync', { device: device(), ...serverPosition(id), ops }, linkTo(id));
     check();
-    if (json.reset && resets++ < 2) { await sendEverything(); continue; }
+    if (json.reset && resets++ < 2) { await sendEverything({ id }); continue; }
     if (!Array.isArray(json.records) || typeof json.cursor !== 'number') throw new SyncError('srv');
-    await takeFromServer(json, edits);
+    await takeFromServer(json, edits, id);
     check();
-    if (!json.more && !pendingCount()) return;
+    if (!json.more) look = false;
+    if (!json.more && !pendingCount(id)) return;
   }
+}
+// Everything one key's data holds, before this device starts using it.
+export async function readAll(to) {
+  const records = new Map(); let cursor = 0; let tag = '';
+  for (;;) {
+    const { json } = await call('POST', 'sync', { device: device(), cursor, tag, ops: [] }, to);
+    if (json.reset) { records.clear(); cursor = 0; tag = ''; continue; }
+    if (!Array.isArray(json.records)) throw new SyncError('srv');
+    for (const r of json.records) records.set(`${r.c}/${r.rec.id}`, r);
+    ({ cursor, tag } = json);
+    if (!json.more) return { records: [...records.values()], cursor, tag };
+  }
+}
+// The collections it has: what tells Everyday's data, Ricette's and Palestra's apart.
+export async function collectionsAt(to) { return Object.keys((await call('GET', 'ids', null, to)).json); }
+// Is what this key opens there the very data this device has been using on that link?
+export async function sameData(to, id) {
+  const pos = serverPosition(id); if (!pos.cursor) return false;
+  const { json } = await call('POST', 'sync', { device: device(), ...pos, ops: [] }, to);
+  return !json.reset;
+}
+// A photo, as a blob (null when it isn't there).
+export async function serverBlob(path, id) {
+  const { url, key } = linkTo(id);
+  const res = await fetch(`${url}/api/blob?path=${encodeURIComponent(path)}`, { signal: AbortSignal.timeout?.(45_000), headers: { Authorization: `Bearer ${key}` } });
+  return res.ok && !/json|html/.test(res.headers.get('Content-Type') || '') ? res.blob() : null;
 }
 
 // ---------- files: the archive, and what the Google Calendar sync remembers ----------
@@ -70,51 +100,61 @@ export async function missingOnServer(collections) {
 }
 
 // ---------- the open line ----------
-let line = null; let onNews = () => {}; let wait = 1000; let retry = null; let newest = 0; let soon = null;
+// One for each server, whatever apps' data this device has there: browsers keep only a few connections open.
+const lines = new Map(); // address → its line: {url, to (which keys), ids, stop, wait, retry}
+let onNews = () => {}; let soon = null; let newest = {};
 export function startLive(fn) {
   onNews = fn;
   document.addEventListener('visibilitychange', refreshLive);
   window.addEventListener('online', refreshLive);
   refreshLive();
 }
-// Opens, closes or reopens it, as needed: only while the app is on screen.
+// Opens, closes or reopens them, as needed: only while the app is on screen.
 export function refreshLive() {
-  clearTimeout(retry);
-  const want = serverOn() && document.visibilityState === 'visible' && navigator.onLine !== false ? `${state.settings.serverUrl}|${state.settings.serverKey}` : null;
-  if (line && line.to === want) return;
-  line?.stop.abort(); line = null;
-  if (want) { wait = 1000; listen(want); }
+  const want = new Map();
+  if (document.visibilityState === 'visible' && navigator.onLine !== false) for (const id of linksOn()) { const { url } = linkTo(id); want.set(url, [...(want.get(url) || []), id]); }
+  const keysOf = (ids) => ids.map((id) => `${id} ${linkTo(id).key}`).join('|');
+  for (const [url, l] of lines) if (!want.has(url) || l.to !== keysOf(want.get(url))) { clearTimeout(l.retry); l.stop.abort(); lines.delete(url); }
+  for (const [url, ids] of want) {
+    const l = lines.get(url);
+    if (l && !l.retry) continue;
+    clearTimeout(l?.retry);
+    listen({ url, ids, to: keysOf(ids), wait: 1000 });
+  }
 }
-function news(rev) {
-  newest = rev;
+function news(ids, revs) {
+  ids.forEach((id, i) => { newest[id] = revs[i]; });
   clearTimeout(soon);
   // A moment later: what this device has just sent is announced too, and then there is nothing to fetch.
-  soon = setTimeout(() => { if (serverOn() && newest !== serverPosition().cursor) onNews(); }, 250);
+  soon = setTimeout(() => {
+    const some = linksOn().some((id) => typeof newest[id] === 'number' && newest[id] !== serverPosition(id).cursor);
+    newest = {};
+    if (some) onNews();
+  }, 250);
 }
-async function listen(to) {
-  const me = { to, stop: new AbortController() }; line = me;
+async function listen(me) {
+  me.stop = new AbortController(); me.retry = null; lines.set(me.url, me);
   let quiet = null;
   const alive = () => { clearTimeout(quiet); quiet = setTimeout(() => me.stop.abort(), 60_000); }; // it beats every 25 s
+  const keys = me.ids.map((id) => linkTo(id).key); const one = keys.length === 1;
   try {
     alive();
-    const res = await fetch(`${state.settings.serverUrl}/api/live`, { cache: 'no-store', signal: me.stop.signal, headers: { Authorization: `Bearer ${state.settings.serverKey}` } });
+    const res = await fetch(`${me.url}/api/live`, { cache: 'no-store', signal: me.stop.signal, ...(one ? { headers: { Authorization: `Bearer ${keys[0]}` } } : { method: 'POST', body: JSON.stringify({ keys }) }) });
     if (!res.ok || !res.body) throw new Error('live');
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let text = '';
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      alive(); wait = 1000;
+      alive(); me.wait = 1000;
       text += value;
-      const lines = text.split('\n'); text = lines.pop();
-      const last = lines.filter((l) => l.startsWith('data: ')).at(-1);
-      if (last) news(Number(last.slice(6)));
+      const rows = text.split('\n'); text = rows.pop();
+      const last = rows.filter((l) => l.startsWith('data: ')).at(-1);
+      if (last) { const v = JSON.parse(last.slice(6)); news(me.ids, one ? [v] : v); }
     }
   } catch { /* opened again below; the sync every minute goes on regardless */ }
   clearTimeout(quiet);
-  if (line !== me) return;
-  line = null;
-  wait = Math.min(wait * 2, 60_000);
-  retry = setTimeout(refreshLiveKeepingWait, wait);
+  if (lines.get(me.url) !== me) return;
+  me.wait = Math.min(me.wait * 2, 60_000);
+  me.retry = setTimeout(() => { if (lines.get(me.url) === me) listen(me); }, me.wait);
 }
-function refreshLiveKeepingWait() { const w = wait; refreshLive(); wait = w; }

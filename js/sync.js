@@ -1,10 +1,10 @@
 // Two-way sync of local collections with JSON files in a private GitHub repository.
 // Plain collections live in data/<name>.json, monthly ones in data/<name>/<YYYY-MM>.json.
-// (v140) Or with your own server (server.js): then only Ricette's and Palestra's files still come from GitHub.
+// (v140) Or with your own server (server.js); (v141) Ricette's and Palestra's data too, each from GitHub or from the server.
 import {
-  state, COLLECTIONS, SHARDED, RICETTE, PALESTRA, PAL_SESSIONS, PAL_CONTRACT, contractVersion, READ_ONLY, CONTRACT_FILES, contractTooNew, shardOf, mergeLists, purgeTombstones, serialize, replaceCollection, putCollection, saveMeta, serverOn, pendingCount,
+  state, COLLECTIONS, SHARDED, RICETTE, PALESTRA, PAL_SESSIONS, PAL_CONTRACT, contractVersion, READ_ONLY, CONTRACT_FILES, contractTooNew, shardOf, mergeLists, purgeTombstones, serialize, replaceCollection, putCollection, saveMeta, serverOn, linksOn, linkTo, pendingCount, queueNamed,
 } from './store.js';
-import { putServerFile, serverFile, serverFiles, SyncError, syncWithServer } from './server.js';
+import { putServerFile, serverBlob, serverFile, serverFiles, SyncError, syncWithServer } from './server.js';
 
 // ---------- meals cooked here, counted in Ricette (contract v1: Everyday's one write to recipes.json) ----------
 // A meal ticked done queues {recipeId, blockId, at}; the next sync adds them to the recipe's cookedCount and
@@ -30,6 +30,23 @@ export function withCooked(recipes, queue, now = Date.now()) {
   return any ? out : null;
 }
 
+// (v141) With Ricette on the server the counts are edits like any other, one for each meal, and off the queue in the
+// same step. Each has its own name there, so a meal counted by two tabs counts once.
+async function countCooked() {
+  const queue = cookedQueue();
+  if (!queue.length || contractTooNew()) return false;
+  const edits = []; const now = new Map();
+  for (const x of queue) {
+    const r = now.get(x.recipeId) || state.r_recipes.find((y) => y.id === x.recipeId);
+    const rec = r && withCooked([r], [x])?.[0];
+    if (!rec) continue; // the recipe is gone
+    now.set(rec.id, rec);
+    edits.push({ c: 'r_recipes', rec, op: `cooked:${x.blockId}:${x.recipeId}:${x.at}` });
+  }
+  await queueNamed(edits, { cookedQueue: [] });
+  return edits.length > 0;
+}
+
 export function pathFor(collection, shard = null) {
   return shard ? `data/${collection}/${shard}.json` : `data/${collection}.json`;
 }
@@ -45,8 +62,10 @@ export function monthKnown(month) { return serverOn() ? Boolean(state.meta.lastS
 
 function branch() { return state.settings.branch || 'main'; }
 
-export function palestraConfigured() { return isConfigured() && Boolean(state.settings.palestraRepo?.trim()); }
-export function ricetteConfigured() { return isConfigured() && Boolean(state.settings.ricetteRepo?.trim()); }
+export function palestraConfigured() { return serverOn('pal') || (isConfigured() && Boolean(state.settings.palestraRepo?.trim())); }
+export function ricetteConfigured() { return serverOn('ric') || (isConfigured() && Boolean(state.settings.ricetteRepo?.trim())); }
+// Is there anything at all to sync with?
+export function syncable() { return isConfigured() || linksOn().length > 0; }
 
 // (v95) Ricette's and Palestra's repositories may belong to another GitHub account: written «owner/repo»,
 // with a token of their own (`ricetteToken` / `palestraToken`, kept on this device; empty = the main token).
@@ -224,61 +243,90 @@ let again = false;
 export function requestAgain() { if (running) again = true; }
 
 export function syncNow() {
-  if (!isConfigured() || paused) return Promise.resolve({ skipped: true });
+  if (!syncable() || paused) return Promise.resolve({ skipped: true });
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve({ offline: true });
   // Already syncing: ask for another round. If that run had just finished its loop, start a new one.
   if (running) { again = true; return running.then(() => (again ? syncNow() : { ok: true })); }
   runGen = generation;
-  let outside = false; // past Everyday's own data: a problem from here on is Ricette's or Palestra's
   running = (async () => {
     try {
-      do {
-        again = false; outside = false;
-        if (serverOn()) {
-          await syncWithServer(stillCurrent);
-          await saveMeta({ lastSync: Date.now() });
-        } else for (const c of COLLECTIONS) {
-          if (!SHARDED[c]) { await syncFile(c, null); continue; }
-          for (const shard of shardsToSync(c)) {
-            const key = `${c}/${shard}`;
-            const before = state.meta.dirtyShards[key];
-            await syncFile(c, shard);
-            // Only clear the flag if nothing was edited in that month while syncing.
-            const dirtyShards = { ...state.meta.dirtyShards };
-            if (dirtyShards[key] === before) delete dirtyShards[key];
-            await saveMeta({ dirtyShards, syncedShards: { ...state.meta.syncedShards, [key]: Date.now() } });
+      for (;;) {
+        again = false;
+        // Everyday's own data, Ricette's, Palestra's: each on its own, so one that can't be reached doesn't stop the others.
+        const at = (id) => (serverOn(id) ? linkTo(id).url : 'github');
+        const parts = [
+          ...(isConfigured() ? [['home', syncHome]] : []),
+          ...(ricetteConfigured() ? [['ric', syncRicette]] : []),
+          ...(palestraConfigured() ? [['pal', syncPalestra]] : []),
+        ];
+        let problem = null; const silent = new Set(); const fine = {};
+        for (const [id, run] of parts) {
+          if (silent.has(at(id))) continue; // that address has just not answered
+          try { await run(); fine[id] = true; } catch (e) {
+            if (e instanceof SyncError && e.code === 'cancelled') throw e;
+            const code = codeOf(e);
+            if (code === 'network') silent.add(at(id));
+            if (code === 'unknown') console.error(e);
+            problem ||= { code, outside: id !== 'home' };
           }
         }
-        outside = true;
-        if (ricetteConfigured()) {
-          for (const [c, path] of Object.entries(RICETTE)) await syncFile(c, null, state.settings.ricetteRepo, path);
-        }
-        if (palestraConfigured()) {
-          const repo = state.settings.palestraRepo;
-          for (const [c, path] of Object.entries(PALESTRA)) await syncFile(c, null, repo, path);
-          await syncSessions(repo);
-        }
-        await saveMeta({ dirty: again || (serverOn() && pendingCount() > 0), lastSync: Date.now(), lastError: null, lastErrorOutside: false, palestraSynced: palestraConfigured() ? Date.now() : state.meta.palestraSynced, ricetteSynced: ricetteConfigured() ? Date.now() : state.meta.ricetteSynced });
-      } while (again);
-      return { ok: true };
+        const now = Date.now();
+        await saveMeta({
+          ...(fine.home ? { lastSync: now } : {}), ...(fine.ric ? { ricetteSynced: now } : {}), ...(fine.pal ? { palestraSynced: now } : {}),
+          ...(problem ? { lastError: problem.code, lastErrorOutside: problem.outside } : { dirty: again || pendingCount() > 0, lastError: null, lastErrorOutside: false }),
+        });
+        if (problem) return { error: problem.code };
+        if (!again) return { ok: true };
+      }
     } catch (e) {
       if (e instanceof SyncError && e.code === 'cancelled') return { cancelled: true };
-      const code = e instanceof SyncError ? e.code : (e instanceof TypeError || e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'network' : 'unknown');
-      await saveMeta({ lastError: code, lastErrorOutside: outside });
-      return { error: code };
+      await saveMeta({ lastError: codeOf(e), lastErrorOutside: false });
+      return { error: codeOf(e) };
     } finally {
       running = null;
     }
   })();
   return running;
 }
+const codeOf = (e) => (e instanceof SyncError ? e.code : e instanceof TypeError || e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'network' : 'unknown');
+
+async function syncHome() {
+  if (serverOn()) { await syncWithServer(stillCurrent); return; }
+  for (const c of COLLECTIONS) {
+    if (!SHARDED[c]) { await syncFile(c, null); continue; }
+    for (const shard of shardsToSync(c)) {
+      const key = `${c}/${shard}`;
+      const before = state.meta.dirtyShards[key];
+      await syncFile(c, shard);
+      // Only clear the flag if nothing was edited in that month while syncing.
+      const dirtyShards = { ...state.meta.dirtyShards };
+      if (dirtyShards[key] === before) delete dirtyShards[key];
+      await saveMeta({ dirtyShards, syncedShards: { ...state.meta.syncedShards, [key]: Date.now() } });
+    }
+  }
+}
+async function syncRicette() {
+  if (serverOn('ric')) {
+    await syncWithServer(stillCurrent, 'ric');
+    if (await countCooked()) await syncWithServer(stillCurrent, 'ric');
+    return;
+  }
+  for (const [c, path] of Object.entries(RICETTE)) await syncFile(c, null, state.settings.ricetteRepo, path);
+}
+async function syncPalestra() {
+  if (serverOn('pal')) { await syncWithServer(stillCurrent, 'pal'); return; }
+  const repo = state.settings.palestraRepo;
+  for (const [c, path] of Object.entries(PALESTRA)) await syncFile(c, null, repo, path);
+  await syncSessions(repo);
+}
 
 export function isSyncing() { return Boolean(running); }
 
-// A photo from Ricette's repo (images/...), as a blob.
+// A photo of Ricette's (images/...), as a blob.
 export async function fetchRicettePhoto(path) {
   if (!ricetteConfigured()) return null;
   try {
+    if (serverOn('ric')) return await serverBlob(path, 'ric');
     const res = await api(`contents/${path}?ref=${encodeURIComponent(branch())}`, { headers: { Accept: 'application/vnd.github.raw' } }, state.settings.ricetteRepo);
     return res.ok ? await res.blob() : null;
   } catch { return null; }

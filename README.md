@@ -93,8 +93,8 @@ When two devices change the same thing, the most recent change wins, record by r
 
 Everyday's data can live on a server of yours, such as a NAS, instead of a GitHub repository: see
 [server/README.md](server/README.md). Every device keeps a full copy and works offline; edits wait on the device until
-the server has them, and changes made on two devices are joined field by field. Ricette and Palestra still sync through
-their own GitHub repositories.
+the server has them, and changes made on two devices are joined field by field. Ricette and Palestra can be
+read from their own GitHub repositories or (v141) from the same server, each with its own data and key.
 
 ## Setup (about 10 minutes, once)
 
